@@ -36,3 +36,6 @@ docs/literature/pdf/
 .DS_Store
 Thumbs.db
 *.swp
+
+# archive folder
+archive/

@@ -1,0 +1,121 @@
+# One datatype, one file. source: where it comes from; processing: how it is computed; output: what the cube holds.
+name: s1_grd_monthly
+group: sar
+
+# CRS, pixel size and alignment all come from this grid. Do not restate them here.
+grid: utm28_30m
+timeline: monthly_2016_2025
+
+aoi:
+  geojson: data/aoi/diattang.geojson
+
+source:
+  kind: openeo
+  provider: Copernicus Data Space Ecosystem, via openEO
+  collection: SENTINEL1_GRD
+  citation: openEO collection SENTINEL1_GRD
+  native_resolution: 10            # IW GRD_HD pixel spacing; sar_backscatter output is ~10 m
+  time_start: "2016-01-01"
+  time_end: "2025-12-31"
+  polarizations: [VV, VH]          # both are required by the outputs below
+  instrument_mode: IW
+  # Orbit directions are processed as SEPARATE branches and never mixed in one composite
+  # (different look direction and incidence-angle ranges give systematically different backscatter).
+  # Every output band gets a suffix: _asc / _desc.
+  orbit_states: [ASCENDING, DESCENDING]
+  # STAC property names used to filter the collection. Verify with
+  # conn.describe_collection("SENTINEL1_GRD") if the backend renames them.
+  properties:
+    orbit_state: sat:orbit_state
+    instrument_mode: sar:instrument_mode
+
+processing:
+  # ---- Radiometric + geometric processing (openEO process "sar_backscatter", runs on the backend) ----
+  # Backend chain: thermal noise removal -> border noise removal -> radiometric calibration ->
+  # Range-Doppler terrain correction with the DEM. Output is LINEAR POWER (not dB), same lattice for all layers.
+  backscatter:
+    coefficient: sigma0-ellipsoid    # Changing this renames every {coef} layer (sigma0_*, gamma0_*, beta0_*).
+                                     # On CDSE SENTINEL1_GRD only sigma0-ellipsoid is reliably supported (CDSE staff, forum);
+                                     #   the backend rejects gamma0-terrain, and the 501 errors so far show the angle and mask
+                                     #   bands are unavailable too. beta0 / gamma0-ellipsoid were listed by one backend error,
+                                     #   untested here. Terrain-flattened gamma0 (Small 2011, CEOS NRB) needs another
+                                     #   backend or an external SNAP / pyroSAR workflow.
+    elevation_model: COPERNICUS_30   # DEM for orthorectification (and terrain flattening if gamma0-terrain)
+    noise_removal: true              # thermal noise removal using the annotation noise vectors
+    incidence_angle: none            # none | ellipsoid | local. CDSE SENTINEL1_GRD rejects both angle bands (501 FeatureUnsupported),
+                                     #   so keep none there. With none, remove incidence_angle from output.bands and do not
+                                     #   use normalization.method: cosine. Other backends may support ellipsoid / local.
+    # options: {}                    # passed to sar_backscatter(options=...), backend-specific
+
+  mask:
+    layover_shadow: false            # CDSE SENTINEL1_GRD does not provide the sar_backscatter mask band (501 FeatureUnsupported),
+                                     #   so it must stay false. Irrelevant on flat terrain; with relief, see the notes on a
+                                     #   local-incidence-angle based mask.
+    # Plausibility window in dB, applied per observation BEFORE compositing. It removes zeros outside the swath,
+    # no-data edges and extreme artefacts (not a noise-floor correction; thermal noise is already removed above).
+    valid_range_db:
+      vv: [-30, 5]
+      vh: [-35, 0]
+
+  # Optional incidence-angle normalisation, per observation, BEFORE compositing.
+  # cosine: sigma0_ref = sigma0 * cos(ref) / cos(theta)  (Lambertian, gamma-nought style).
+  # Soils are not Lambertian, so this only partly removes the angle effect. Default is none: keep raw sigma0 and
+  # use incidence_angle as a covariate in the model, which is the safer choice for soil studies.
+  normalization:
+    method: none                     # none | cosine
+    reference_angle: 39              # degrees, only used by cosine
+
+  spatial:
+    # Reprojection to the grid CRS and resolution always happens. Resampling is done in LINEAR power:
+    # "average" over the 10 m pixels inside each 30 m cell = multilooking (reduces speckle, keeps the mean power).
+    # Never use bilinear/cubic/lanczos on SAR intensity (negative lobes, ringing, wrong statistics).
+    resample:
+      method: average
+    # clip_to_aoi: false             # mask_polygon: pixels outside the aoi.geojson polygon become nodata
+
+  temporal:
+    aggregate:
+      period: month               # hour | day | week | dekad | month | season | tropical-season | year | decade | decade-ad
+      reducer: mean               # mean | median | ...  mean of LINEAR power is the maximum-likelihood estimate under
+                                  #   gamma-distributed speckle and acts as a multi-temporal speckle filter (Quegan & Yu 2001).
+                                  #   median is more robust to outliers (rain, wet snow, RFI) but less efficient.
+      # intervals: [["2024-01-01", "2024-04-01"]]   # custom intervals, same rules as the S2 config
+      # labels: ["2024-Q1"]
+    # No gap_fill for SAR: linear interpolation across months would invent a moisture state. Months without
+    # a valid observation stay nodata; n_valid tells you where.
+
+# Layers computed AFTER compositing and multilooking, on the grid. Available names:
+#   {coef}_vv, {coef}_vh                 linear power
+#   {coef}_vv_db, {coef}_vh_db           10 * log10(linear)
+# {coef} is replaced by sigma0 | gamma0 | beta0 from backscatter.coefficient (also in output names and descriptions).
+#   incidence_angle                      degrees (only if backscatter.incidence_angle is not none)
+# Ratios are formed from the composited means (ratio of means), not as the mean of per-scene ratios,
+# which is biased and noisy when VH is near the noise floor.
+derived:
+  ratio_vv_vh:
+    formula: "safe_div({coef}_vv, {coef}_vh)"
+    source: Cross-polarisation ratio, linear power (VV/VH)
+    description: 'Ratio of composited linear VV to VH backscatter power. Higher values mean the return is dominated by surface (single-bounce) scattering, as on bare or smooth soil. Lower values mean more volume scattering, as in denser vegetation. Equivalent to VV minus VH in dB.'
+  diff_vv_vh_db:
+    formula: "{coef}_vv_db - {coef}_vh_db"
+    source: Cross-polarisation difference in dB (equal to 10*log10 of the linear ratio)
+    description: 'Difference between composited VV and VH backscatter in dB. It is the logarithmic form of ratio_vv_vh and carries the same information. Higher values indicate surface-dominated scattering, lower values more vegetation volume scattering.'
+
+output:
+  # Suffix _asc / _desc is added per orbit direction. NetCDF runs write one <band>_<orbit>.nc per band.
+  bands: ["{coef}_vv_db", "{coef}_vh_db", ratio_vv_vh, diff_vv_vh_db]   
+  n_valid: true               # adds n_valid_<orbit>: number of valid VV observations per period
+  descriptions:
+    "{coef}_vv_db": "Monthly composite of Sentinel-1 VV {coef} in dB. Averaged in linear power, multilooked to the grid, then converted to dB."
+    "{coef}_vh_db": "Monthly composite of Sentinel-1 VH {coef} in dB. Averaged in linear power, multilooked to the grid, then converted to dB."
+    "{coef}_vv": "Monthly composite of Sentinel-1 VV {coef}, linear power."
+    "{coef}_vh": "Monthly composite of Sentinel-1 VH {coef}, linear power."
+    incidence_angle: "Mean incidence angle in degrees of the observations in the period, for the chosen orbit direction."
+    n_valid: "Number of valid (unmasked) Sentinel-1 VV observations contributing to each period value, before multilooking to the grid (averaged over the cell)."
+  format: NetCDF              # NetCDF keeps the time dimension; GTiff for single slices
+  # options: {}               # passed to save_result(options=...)
+  dir: data/derived/s1_grd_monthly
+  job_options:
+    driver-memory: 4G
+    executor-memory: 3G
+    executor-memoryOverhead: 2G   # sar_backscatter is heavier than S2 loading; raise first if jobs die on OOM
