@@ -15,6 +15,7 @@ h5netcdf
 scipy
 scikit-learn
 pydeck
+openeo
 
 # Discovery and fetch
 pystac-client
@@ -28,3 +29,5 @@ streamlit
 jupyterlab
 ipywidgets
 matplotlib
+dask
+plotly
