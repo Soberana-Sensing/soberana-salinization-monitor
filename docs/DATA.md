@@ -3,7 +3,7 @@
 Provenance for every dataset the cube carries. Licence terms are in `LICENSING.md`; this file
 records what was actually obtained, when, and what had to be done to it.
 
-Last updated 2026-11-24.
+Last updated 2026-12-07.
 
 ## Products on disk
 
@@ -26,6 +26,8 @@ Registry of record: `cube/config/sources.yaml`, written by the pipeline. Sizes a
 
 Configured but not yet on disk: `s1_grd_monthly` (heavy, graph verified only), `clms_phenology_yearly`
 (job never started), `deltadtm`, `chirps_daily`, `era5_land_monthly`, `jrc_gsw` (all hand downloads).
+`dem_glo30_hand_buffer` uses Copernicus GLO-30 source acquisitions from 2011 to 2015, over an
+initial 10 km AOI buffer, as an interim routing surface for HAND.
 
 ## Processing applied
 
