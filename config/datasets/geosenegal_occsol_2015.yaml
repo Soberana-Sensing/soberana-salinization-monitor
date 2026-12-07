@@ -1,0 +1,41 @@
+# GeoSenegal land-cover polygons for ND-28-II (Ziguinchor), reference year 2015. Burned onto the project grid.
+# Static product: one map, no time dimension. Scale is not published in the delivered files.
+name: geosenegal_occsol_2015
+group: landcover
+
+grid: utm28_30m
+static: true
+
+aoi:
+  geojson: data/aoi/diattang.geojson
+
+source:
+  kind: local
+  provider: Géo Sénégal, Sénégal Numérique SA (portal download)
+  archive: data/raw/geosenegal/occsol_2015_ziguinchor_nd-28-ii.zip
+  member_pattern: "*.shp"
+  citation: "no citation published"
+  acquisition_date: "no date published (reference year 2015)"
+  download_date: "2025-03-29 (archive timestamp)"
+  scale: "no scale published"
+
+processing:
+  column: NOM
+  # Every class in the layer needs a code. Two spellings of the same class are merged.
+  classes:
+    Savane: 1
+    Forêt: 2
+    Culture pluviale: 3
+    Cours d'eau: 4
+    Mangrove: 5
+    Vasière: 6
+    Tanne: 7
+    Localité: 8
+    Plaine inondable: 9
+    Sol nu: 10
+    Mare: 11
+    Carrière Infrastructure Mine: 12
+
+output:
+  dir: data/derived/geosenegal_occsol_2015
+  variable: occsol

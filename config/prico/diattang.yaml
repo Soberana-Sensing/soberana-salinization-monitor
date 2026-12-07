@@ -1,0 +1,22 @@
+# PRICOS over the Diattang AOI (Lou et al. 2025, as in FAO UN Handbook ch. 15, read 2026-12-02).
+# One PRICOS per calendar season, 2016-2025. Inputs are the monthly composites from config/datasets/.
+source_window: "2016-01-01 to 2025-12-01 monthly (Sentinel-2 L2A NDVI and MNDWI; Sentinel-1 VH ascending, sigma0 ellipsoid)"
+years: [2016, 2025]
+doy_offset: 15 # e.g., add 15 days to place each on mid-month.
+inputs:
+  ndvi:
+    path: data/derived/s2_l2a_monthly/NDVI.nc
+    variable: NDVI
+  mndwi:
+    path: data/derived/s2_l2a_monthly/MNDWI.nc
+    variable: MNDWI
+  vh:
+    path: data/derived/s1_grd_monthly/sigma0_vh_db_asc.nc
+    variable: sigma0_vh_db_asc
+# Placeholders from the Casamance rainy season: transplanting July-August, peak September-October.
+# Not calibrated against ground data; check against samples before reading the map.
+windows:
+  transplanting_doy: [182, 243]
+  peak_doy: [244, 304]
+threshold: 0.6
+output: data/derived/prico/diattang_pricos_2016_2025.nc

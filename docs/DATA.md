@@ -21,12 +21,17 @@ Registry of record: `cube/config/sources.yaml`, written by the pipeline. Sizes a
 | `worldcover_2021` | openEO `ESA_WORLDCOVER_10M_2021_V2` | 2021 | 30 m | `MAP` | 1 MB |
 | `dem_glo30` | openEO `COPERNICUS_30` | acquisitions 2011 to 2015 | 30 m | `DEM` | 1 MB |
 | `isdasoil` | iSDAsoil S3 COGs, windowed read | epoch 2001-01-01 to 2017-01-01 | 30 m, EPSG:3857 | 10 soil covariates | 5 MB |
+| `geosenegal_occsol_2015` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2015, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
+| `geosenegal_occsol_2020` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2020, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 
 Configured but not yet on disk: `s1_grd_monthly` (heavy, graph verified only), `clms_phenology_yearly`
 (job never started), `deltadtm`, `chirps_daily`, `era5_land_monthly`, `jrc_gsw` (all hand downloads).
 
 ## Processing applied
 
+- Géo Sénégal land cover: polygons burned onto `utm28_30m` (30 m) by `scripts/build_geosenegal_occsol.py`,
+  clipped to `data/aoi/diattang.geojson`. Pixels outside any polygon are NaN. The class scale is not published,
+  so the 30 m raster is a rasterisation of vector polygons, not a 30 m observation.
 - Sentinel-2: reflectance ×0.0001 before any index. Monthly median per index; no SCL-based cloud
   or shadow masking is applied.
 - Landsat: value 255 masked as nodata, reflectance ×0.004. The mosaic is gap-filled, so values are
