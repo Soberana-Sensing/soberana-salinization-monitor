@@ -1,7 +1,7 @@
 # DeltaDTM v1.1, published 2024; no single acquisition date published.
 # Input windows: Copernicus GLO-30 2011-2015; ICESat-2 ATL08 2018-10-14 to 2023-06-22;
 # GEDI L2A 2019-04-18 to 2023-03-16; ESA WorldCover 2021.
-name: deltadtm
+name: deltadtm_hand_buffer
 group: terrain
 grid: utm28_30m
 static: true
@@ -28,7 +28,7 @@ processing:
   resample: bilinear
 
 output:
-  dir: data/derived/deltadtm
+  dir: data/interim/hand/deltadtm_buffer
   file: deltadtm.nc
   variable: dem
   valid_mask: deltadtm_valid

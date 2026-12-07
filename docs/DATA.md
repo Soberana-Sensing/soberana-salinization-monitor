@@ -24,9 +24,18 @@ Registry of record: `cube/config/sources.yaml`, written by the pipeline. Sizes a
 | `geosenegal_occsol_2015` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2015, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 | `geosenegal_occsol_2020` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2020, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 
-Configured but not yet on disk: `clms_phenology_yearly` (job not started),
-`dem_glo30_hand_buffer` (Copernicus GLO-30 source acquisitions 2011–2015, initial 10 km AOI buffer),
-and `deltadtm` (DeltaDTM v1.1, published 2024; no single acquisition date published).
+## HAND terrain surfaces
+
+The original Copernicus GLO-30 surface DEM uses source acquisitions from 2011–2015. The
+`dem_glo30_hand_buffer` config extends that source over an initial 10 km AOI buffer for routing;
+its output belongs under `data/interim/hand/dem_buffer/`.
+
+DeltaDTM v1.1 was published in 2024 and has no single acquisition date published. Its source inputs
+include Copernicus GLO-30 acquisitions from 2011–2015, ICESat-2 ATL08 observations from
+2018-10-14 to 2023-06-22, GEDI L2A observations from 2019-04-18 to 2023-03-16, and ESA WorldCover
+2021. `config/datasets/deltadtm_hand_buffer.yaml` exports a buffered HAND input to
+`data/interim/hand/deltadtm_buffer/`. `config/datasets/deltadtm.yaml` exports the browser-facing
+surface using `data/derived/dem_glo30/dem.nc` as its exact reference grid.
 
 ## Processing applied
 
