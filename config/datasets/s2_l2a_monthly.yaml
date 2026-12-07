@@ -19,7 +19,7 @@ source:
   scale: 0.0001
   time_start: "2016-01-01"
   time_end: "2025-12-31"
-  max_cloud_cover: 15
+  max_cloud_cover: 75
 
 processing:
   mask:
@@ -54,21 +54,24 @@ processing:
   # Reprojection to the grid CRS and resolution always happens; only the resampling method is a
   # datatype choice. Resolution and alignment come from config/grids/<grid>.yaml.
 
-  spatial:
-    # clip_to_aoi: false          # mask_polygon: pixels outside the aoi.geojson polygon become nodata
+  # spatial:
+    # Spatial commented out means "use the default". Resampling to the grid
+    # runs either way: bilinear for bands and indices, average for scl_classes and the
+    # n_valid/n_images counts. Uncomment a key only to change one of those decisions.
+    # clip_to_aoi: true           # nodata outside the aoi.geojson polygon, instead of its bbox
     # resample:
-    #   method: bilinear          # bands: near | bilinear | cubic | cubicspline | lanczos | average | mode | max | min | med | q1 | q3 | rms | sum
-    #   scl_method: near          # same choices, used for the scl_classes layers
-    
-    # aggregate_window:           # experimental openEO process, runs AFTER temporal aggregation; check backend support
-    #   size: [3, 3]              # window in pixels [x, y] of the (resampled) grid
-    #   reducer: mean             # same reducer names as temporal
+    #   method: average           # bands/indices: near | bilinear | cubic | cubicspline | lanczos | average | mode | max | min | med | q1 | q3 | rms | sum
+    #   scl_method: average       # scl_classes and counts: same choices; average, not near, keeps fractions fractional
+    #
+    # aggregate_window:           # experimental; a spatial mean on the composited grid, after
+    #   size: [3, 3]              # temporal aggregation. It smooths values and blurs field edges,
+    #   reducer: mean             # unlike the SCL dilation mask, which only removes cloud edges.
     #   boundary: pad             # pad | trim
     #   align: upper-left
  
   temporal:
     aggregate:
-      period: month               # hour | day | week | dekad | month | season | tropical-season | year | decade | decade-ad
+      period: month               # week | dekad | month | season | tropical-season | year | decade | decade-ad
       reducer: median             # mean | median | min | max | sum | sd | variance | first | last | count | product
       
       # Custom intervals instead of period (left-closed, end exclusive; intervals takes precedence over period):

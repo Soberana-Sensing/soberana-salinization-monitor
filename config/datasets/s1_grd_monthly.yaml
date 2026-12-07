@@ -75,7 +75,7 @@ processing:
 
   temporal:
     aggregate:
-      period: month               # hour | day | week | dekad | month | season | tropical-season | year | decade | decade-ad
+      period: month               # week | dekad | month | season | tropical-season | year | decade | decade-ad
       reducer: mean               # mean | median | ...  mean of LINEAR power is the maximum-likelihood estimate under
                                   #   gamma-distributed speckle and acts as a multi-temporal speckle filter (Quegan & Yu 2001).
                                   #   median is more robust to outliers (rain, wet snow, RFI) but less efficient.
