@@ -24,10 +24,9 @@ Registry of record: `cube/config/sources.yaml`, written by the pipeline. Sizes a
 | `geosenegal_occsol_2015` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2015, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 | `geosenegal_occsol_2020` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2020, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 
-Configured but not yet on disk: `s1_grd_monthly` (heavy, graph verified only), `clms_phenology_yearly`
-(job never started), `deltadtm`, `chirps_daily`, `era5_land_monthly`, `jrc_gsw` (all hand downloads).
-`dem_glo30_hand_buffer` uses Copernicus GLO-30 source acquisitions from 2011 to 2015, over an
-initial 10 km AOI buffer, as an interim routing surface for HAND.
+Configured but not yet on disk: `clms_phenology_yearly` (job not started),
+`dem_glo30_hand_buffer` (Copernicus GLO-30 source acquisitions 2011–2015, initial 10 km AOI buffer),
+and `deltadtm` (DeltaDTM v1.1, published 2024; no single acquisition date published).
 
 ## Processing applied
 
