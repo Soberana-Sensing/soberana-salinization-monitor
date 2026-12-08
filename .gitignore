@@ -22,9 +22,6 @@ data/interim/*
 !data/interim/hand/
 data/interim/hand/*
 !data/interim/hand/README.md
-!data/interim/hand/deltadtm_buffer/
-data/interim/hand/deltadtm_buffer/*
-!data/interim/hand/deltadtm_buffer/README.md
 data/derived/*
 !data/derived/README.md
 !data/derived/deltadtm/
