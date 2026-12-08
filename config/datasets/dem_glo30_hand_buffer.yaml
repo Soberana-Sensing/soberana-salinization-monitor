@@ -1,0 +1,41 @@
+# Buffered input for HAND routing; source acquisitions 2011-2015.
+name: dem_glo30_hand_buffer
+group: terrain
+grid: utm28_30m
+static: true
+
+aoi:
+  geojson: data/aoi/diattang_hand_buffer_10km.geojson
+
+source:
+  kind: openeo
+  provider: Copernicus Data Space Ecosystem, via openEO
+  collection: COPERNICUS_30
+  citation: "Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA"
+  band: DEM
+  native_resolution: 30
+
+processing:
+  mask:
+    below_m: null
+  spatial:
+    resample:
+      method: bilinear
+  terrain:
+    derivative_scale: native
+    slope:
+      method: horn
+    tpi:
+      radii_m: []
+    border: 0
+
+output:
+  bands: [dem]
+  descriptions:
+    dem: "Copernicus GLO-30 surface elevation in metres, source acquisitions 2011-2015. Buffered input surface for HAND routing; DSM includes canopy and buildings."
+  format: NetCDF
+  dir: data/interim/hand/dem_buffer
+  job_options:
+    driver-memory: 2G
+    executor-memory: 2G
+    executor-memoryOverhead: 1G
