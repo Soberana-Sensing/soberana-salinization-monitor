@@ -7,8 +7,9 @@ Copernicus GLO-30 acquisitions from 2011–2015, ICESat-2 ATL08 observations fro
 
 The GEE Community Catalog entry, checked 2026-12-07, uses value 30 as a clipping sentinel. The
 AOI-grid image retains a `deltadtm_valid` coverage mask. The buffered routing input is separate
-under `data/interim/hand/deltadtm_buffer/`; HAND is routed on that input and clipped to the
-original AOI grid.
+under `data/interim/hand/deltadtm_buffer/`; HAND is routed on that input, then matched cell for
+cell to the `dem_glo30` AOI grid. It is not clipped to the AOI polygon, so the layer keeps the full
+rectangular grid and cells outside the polygon are still valid.
 
 Generate the AOI-sized browser view from the project root with:
 
