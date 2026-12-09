@@ -1,5 +1,10 @@
 name: utm28_30m
 crs: EPSG:32628
 resolution: 30
-resolution_policy: native_or_grid
+resolution_policy: grid_only
 align: upper-left
+extent:
+  west: 351840
+  south: 1425360
+  east: 362460
+  north: 1434570

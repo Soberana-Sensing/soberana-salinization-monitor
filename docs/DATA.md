@@ -3,7 +3,7 @@
 Provenance for every dataset the cube carries. Licence terms are in `LICENSING.md`; this file
 records what was actually obtained, when, and what had to be done to it.
 
-Last updated 2026-12-07.
+Last updated 2026-12-09.
 
 ## Products on disk
 
@@ -23,9 +23,13 @@ Registry of record: `cube/config/sources.yaml`, written by the pipeline. Sizes a
 | `isdasoil` | iSDAsoil S3 COGs, windowed read | epoch 2001-01-01 to 2017-01-01 | 30 m, EPSG:3857 | 10 soil covariates | 5 MB |
 | `geosenegal_occsol_2015` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2015, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 | `geosenegal_occsol_2020` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2020, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
+| `chirps_monthly` | GEE `UCSB-CHG/CHIRPS/DAILY` | 2016-01 to 2025-12, 120 months | 0.05° (~5.6 km); 30 m raster is display only | `precipitation` raster, daily and monthly AOI tables | 17.7 MB |
+| `era5_land_monthly` | GEE `ECMWF/ERA5_LAND/HOURLY` | 2016-01 to 2025-12, 120 months | 0.1° (~11.1 km); 30 m rasters are display only | 20 variables, daily and monthly AOI tables | 156 MB |
 
-Configured but not yet on disk: `s1_grd_monthly` (heavy, graph verified only), `clms_phenology_yearly`
-(job never started), `deltadtm`, `chirps_daily`, `era5_land_monthly`, `jrc_gsw` (all hand downloads).
+Configured but not yet on disk: `chirps_daily` and `jrc_gsw` (hand downloads), `clms_phenology_yearly`
+(job never started), and `deltadtm` (source grids under `data/interim/`). `s1_grd_monthly` exists
+locally, but descending passes are entirely nodata and ascending passes have only 1–3 valid pixels,
+so it is unusable until reprocessed.
 `dem_glo30_hand_buffer` uses Copernicus GLO-30 source acquisitions from 2011 to 2015, over an
 initial 10 km AOI buffer, as an interim routing surface for HAND.
 
@@ -43,8 +47,25 @@ initial 10 km AOI buffer, as an interim routing surface for HAND.
   Integer scales are applied per layer in `cube/config/datasets/isdasoil.yaml`. The pH and CEC divisors and the bulk-density
   multiplier are the ones still to be checked against the iSDAsoil technical documentation; clay,
   sand, silt, stone and organic carbon are used as delivered.
-- Coarse CLMS products keep native resolution in the source file and are resampled to 30 m only in
-  the materialized product, for pixel access.
+- Coarse CLMS products keep native resolution in the source file. If materialized at 30 m for
+  display, they follow the upsampling rule below and are tagged visualization-only.
+
+## Grid and upsampling rule
+
+Every raster that can legitimately live at 30 m uses the fixed `utm28_30m` lattice: EPSG:32628,
+354 × 307 cells, bounds west 351840 m, south 1425360 m, east 362460 m, north 1434570 m. See
+`docs/GRID.md`.
+
+Downsampling to 30 m is allowed: 10 m Sentinel data becomes 30 m and loses detail, never invents
+it. Upsampling is not allowed for analysis: a raster finer than its source is a display layer only
+and must never feed statistics, models, or calibration. CHIRPS v2.0 (0.05°, ~5.6 km) and ERA5-Land
+(0.1°, ~11.1 km) therefore keep their source-native EPSG:4326 grids as the analysis products. The
+30 m copies under `data/derived/chirps_monthly/` and `data/derived/era5_land_monthly/` are
+visualization-only, tagged `usage: visualization_only`, and the verifier reports them as such.
+The AOI daily and monthly tables are computed at native scale and are safe for models.
+
+Source-native files for CHIRPS, ERA5-Land, GeoSénégal, GLO-30, and DeltaDTM that were replaced
+during the 2026-12-09 grid harmonization are preserved under `data/interim/native_grid/`.
 
 ## Known gaps
 
