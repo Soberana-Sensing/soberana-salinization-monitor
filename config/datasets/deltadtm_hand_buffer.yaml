@@ -4,6 +4,7 @@
 name: deltadtm_hand_buffer
 group: terrain
 grid: utm28_30m
+grid_extent: buffer
 static: true
 
 aoi:
