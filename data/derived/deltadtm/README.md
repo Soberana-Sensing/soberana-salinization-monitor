@@ -6,9 +6,11 @@ Copernicus GLO-30 acquisitions from 2011–2015, ICESat-2 ATL08 observations fro
 2023-06-22, GEDI L2A observations from 2019-04-18 to 2023-03-16, and ESA WorldCover 2021.
 
 The GEE Community Catalog entry, checked 2026-12-07, uses value 30 as a clipping sentinel. The
-AOI-grid image retains a `deltadtm_valid` coverage mask. The buffered routing input is separate
-under `data/interim/hand/deltadtm_buffer/`; HAND is routed on that input and clipped to the
-original AOI grid.
+configured AOI-grid export retains a `deltadtm_valid` coverage mask and includes `slope_deg`,
+computed with the Horn method from the 30 m projected DEM. The slope is nodata at raster edges and
+wherever its 3×3 neighbourhood touches invalid elevation. The buffered routing input is separate under
+`data/interim/hand/deltadtm_buffer/`; HAND is routed on that input and clipped to the original AOI
+grid.
 
 Generate the AOI-sized browser view from the project root with:
 
