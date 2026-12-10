@@ -3,7 +3,7 @@
 Provenance for every dataset the cube carries. Licence terms are in `LICENSING.md`; this file
 records what was actually obtained, when, and what had to be done to it.
 
-Last updated 2026-12-07.
+Last updated 2026-12-10.
 
 ## Products on disk
 
@@ -23,10 +23,12 @@ Registry of record: `cube/config/sources.yaml`, written by the pipeline. Sizes a
 | `isdasoil` | iSDAsoil S3 COGs, windowed read | epoch 2001-01-01 to 2017-01-01 | 30 m, EPSG:3857 | 10 soil covariates | 5 MB |
 | `geosenegal_occsol_2015` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2015, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 | `geosenegal_occsol_2020` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2020, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
+| `landcover_monthly` | model output, `landcover_2020.joblib` applied to monthly S1/S2/terrain features | 2020-01 to 2025-12, 72 months | 30 m, EPSG:32628 | `class`, 6 probabilities, `confidence`, `second_class` | 168 MB |
 
 The two Géo Sénégal layers are also the weak training labels for `docs/CLASSIFICATION.md`. They are
 polygon-derived and near-duplicates, not independent ground truth, so they cannot validate the
-classifier they train.
+classifier they train. `landcover_monthly` is the classifier output; its probabilities are not yet
+calibrated, and its accuracy is only known against those same weak labels.
 
 Configured but not yet on disk: `chirps_daily` and `jrc_gsw` (hand downloads), and
 `clms_phenology_yearly` (job never started). `s1_grd_monthly` is on disk and usable: the AOI has no

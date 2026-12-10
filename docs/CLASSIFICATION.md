@@ -148,6 +148,65 @@ python scripts/build_landcover_features.py --year 2020
 python scripts/run_landcover_baseline.py --year 2020 --pixel-fraction 0.5
 ```
 
+## Temporal transfer (2026-12-10)
+
+Direction matters, and so does the feature year. The 2015 labels have no same-year composite, so
+both 2015 runs use the 2016 feature stack.
+
+| Training labels | Training features | Test | Accuracy | Kappa | Macro F1 |
+|---|---|---|---|---|---|
+| 2020 | 2020 | 2020 labels (spatial CV) | 0.831 | 0.738 | 0.687 |
+| 2015 | 2016 | 2020 labels, 2020 features | 0.808 | 0.711 | 0.746 |
+| 2020 | 2020 | 2015 labels, 2016 features | 0.709 | 0.549 | 0.514 |
+
+Training on the older labels and predicting 2020 is the more useful direction and it holds up:
+mudflat F1 0.725, salt flat 0.713, watercourse 0.734, settlement 0.664. The reverse direction loses
+salt flat (recall 0.871 but precision 0.445) and settlement (F1 0.162). Two causes mix here: the
+2016 feature year is a coarser match for 2015 labels, and the 2020 model carries the 2020 class
+priors (mudflat 71,940 vs 83,148 labelled pixels in 2015).
+
+This is still agreement between two weak label sets, not accuracy. It does say the feature set
+generalises across five years without collapsing, which is what the monthly product needs.
+
+Reproduce with:
+
+```sh
+python scripts/run_landcover_transfer.py --train-year 2015 --test-year 2020 --pixel-fraction 0.5
+python scripts/run_landcover_transfer.py \
+  --train-year 2020 --train-features data/interim/classification/features_2020.nc \
+  --test-year 2015 --test-features data/interim/classification/features_2016.nc \
+  --pixel-fraction 0.5 --out data/interim/classification/transfer_2020_to_2015.json
+```
+
+## Viewing the product
+
+The toolkit browser reads every dataset directory under `data/derived/`, so `landcover_monthly`
+shows up with no project-side code. Run it from this project root:
+
+```sh
+python -m streamlit run ../soberana-toolkit/src/soberana_toolkit/serve/app.py
+```
+
+`class` carries a `code=label` legend, which makes it a selectable classification beside the
+Géo Sénégal 2015 and 2020 maps. That gives monthly class area, per-class time series, and
+class-conditional statistics against the S2 indices or S1 backscatter. `prob_*` and `confidence`
+are ordinary rasters: plot them, difference them between months, or read them by reference class to
+see where the model is unsure.
+
+## Monthly output (2026-12-10)
+
+`scripts/predict_landcover_monthly.py` fits one model on the 2020 labels and the full 2020 feature
+stack, then writes 72 months, 2020-01 to 2025-12, into
+`data/derived/landcover_monthly/landcover_monthly.nc`. The fitted model and its feature list are
+saved to `data/models/landcover/landcover_2020.joblib` and `.json`. Attributes carry
+`model_version`, `taxonomy_version`, `training_label_years`, `feature_window_months`, `grid`, and
+`code_version`; the companion `run_metadata.json` carries the grid hash and label reference years.
+
+Mean confidence is 0.87–0.89. Mid-year 2020-06 assigns 50 % savanna, 26 % rain-fed cropland, 11 %
+mudflat, 10 % salt flat, 1.4 % watercourse, and 1.3 % settlement. By 2025-06 savanna is 56 %,
+cropland 20 %, mudflat 14 %, salt flat 7 %, with both small classes barely moved. Those are model
+outputs, not observations; nothing has tested them against field data.
+
 ## Near-real-time pipeline
 
 1. A new monthly composite for month M is written.
@@ -172,9 +231,16 @@ independent validation sample and for future label additions.
 | Variable | Dims | Meaning |
 |---|---|---|
 | `class` | `t, y, x` | canonical class code, 1–6, 0 for nodata |
-| `probability` | `t, class, y, x` | calibrated per-class probability |
+| `prob_<key>` | `t, y, x` | one variable per class key, e.g. `prob_mudflat` |
 | `confidence` | `t, y, x` | probability of the assigned class |
 | `second_class` | `t, y, x` | second most likely canonical code |
+
+Class names come from the `legend` attribute (`1=Savane;...`) on `class`, which is the attribute
+the toolkit browser reads to build class swatches. The labels are French to match the Géo Sénégal
+source legend; the canonical keys used in variable names are English (`prob_savanna` etc.).
+`second_class` deliberately carries no legend: it uses the same codes, and a second legend would
+make the browser offer two identical class sources. Probabilities are raw `predict_proba` values
+for now; calibration is still open, so `confidence` is not yet a calibrated probability.
 
 A per-pixel table (class, probabilities, indices, terrain) is written separately for downstream
 salinity and stress models so they do not re-derive features.
@@ -196,4 +262,6 @@ src/soberana_toolkit/classification/
   evaluate.py
 ```
 
-Implemented now: `taxonomy.py` and `compare.py`.
+Implemented now: `taxonomy.py`, `compare.py`, `labels.py`, `features.py`, `model.py`. The monthly
+prediction and output writer still live in the project (`scripts/predict_landcover_monthly.py`) and
+move into `predict.py` once the output contract stops changing.
