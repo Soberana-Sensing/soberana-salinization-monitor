@@ -26,10 +26,11 @@ Registry of record: `cube/config/sources.yaml`, written by the pipeline. Sizes a
 | `chirps_monthly` | GEE `UCSB-CHG/CHIRPS/DAILY` | 2016-01 to 2025-12, 120 months | 0.05° (~5.6 km); 30 m raster is display only | `precipitation` raster, daily and monthly AOI tables | 17.7 MB |
 | `era5_land_monthly` | GEE `ECMWF/ERA5_LAND/HOURLY` | 2016-01 to 2025-12, 120 months | 0.1° (~11.1 km); 30 m rasters are display only | 20 variables, daily and monthly AOI tables | 156 MB |
 
-Configured but not yet on disk: `chirps_daily` and `jrc_gsw` (hand downloads), `clms_phenology_yearly`
-(job never started), and `deltadtm` (source grids under `data/interim/`). `s1_grd_monthly` exists
-locally, but descending passes are entirely nodata and ascending passes have only 1–3 valid pixels,
-so it is unusable until reprocessed.
+Configured but not yet on disk: `chirps_daily` and `jrc_gsw` (hand downloads), and
+`clms_phenology_yearly` (job never started). `s1_grd_monthly` is on disk and usable: the AOI has no
+descending acquisitions, so the descending layers are entirely nodata, while the ascending layers
+hold valid sigma0 for every one of the 120 months, 2016-01 to 2025-12. Use the ascending series and
+ignore the descending files, which exist only because the graph writes both orbit tracks.
 `dem_glo30_hand_buffer` uses Copernicus GLO-30 source acquisitions from 2011 to 2015, over an
 initial 10 km AOI buffer, as an interim routing surface for HAND.
 
