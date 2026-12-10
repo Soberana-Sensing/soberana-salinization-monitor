@@ -3,7 +3,7 @@
 Provenance for every dataset the cube carries. Licence terms are in `LICENSING.md`; this file
 records what was actually obtained, when, and what had to be done to it.
 
-Last updated 2026-12-07.
+Last updated 2026-12-10.
 
 ## Products on disk
 
@@ -23,9 +23,22 @@ Registry of record: `cube/config/sources.yaml`, written by the pipeline. Sizes a
 | `isdasoil` | iSDAsoil S3 COGs, windowed read | epoch 2001-01-01 to 2017-01-01 | 30 m, EPSG:3857 | 10 soil covariates | 5 MB |
 | `geosenegal_occsol_2015` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2015, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 | `geosenegal_occsol_2020` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2020, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
+| `landcover_monthly` | model output, `landcover_2020.joblib` applied to monthly S1/S2/terrain features | 2016-01 to 2025-12, 120 slices (first valid month 2016-06) | 30 m, EPSG:32628 | `class`, 6 probabilities, `confidence`, `second_class` | 268 MB |
+| `salinity_spectral_rules` | Abdikerimova et al. (2026) NDVI/BSI/NDMI thresholds applied to monthly Sentinel-2 indices | 2016-01 to 2025-12, 120 months | 30 m, EPSG:32628 | `class` (NORMA/SALINE/SAND; 0 unknown) | 1.4 MB |
+| `salinity_temporal_evidence` | 24-month trailing SALINE-rule frequency and CRSI mean | 2016-01 to 2025-12; first full window ends 2017-12 | 30 m, EPSG:32628 | `saline_frequency_24m`, `crsi_mean_24m` | 31 MB |
+| `salinity_temporal_evidence` | 24-month trailing SALINE-rule frequency and CRSI mean | 2016-01 to 2025-12; first full window ends 2017-12 | 30 m, EPSG:32628 | `saline_frequency_24m`, `crsi_mean_24m` | see product README |
 
-Configured but not yet on disk: `s1_grd_monthly` (heavy, graph verified only), `clms_phenology_yearly`
-(job never started), `deltadtm`, `chirps_daily`, `era5_land_monthly`, `jrc_gsw` (all hand downloads).
+The two Géo Sénégal layers are also the weak training labels for `docs/CLASSIFICATION.md`. They are
+polygon-derived and near-duplicates, not independent ground truth, so they cannot validate the
+classifier they train. `landcover_monthly` is the classifier output; its probabilities are not yet
+calibrated, and its accuracy is only known against those same weak labels.
+
+Configured but not yet on disk: `chirps_daily` and `jrc_gsw` (hand downloads), and
+`clms_phenology_yearly` (job never started). `s1_grd_monthly` is on disk and usable: the AOI has no
+descending acquisitions, so the descending layers are entirely nodata, while the ascending layers
+hold valid sigma0 at every pixel in every month from 2016-01 to 2025-12, with 1 to 3 ascending
+passes per pixel per month. Use the ascending series and ignore the descending files, which exist
+only because the graph writes both orbit tracks.
 `dem_glo30_hand_buffer` uses Copernicus GLO-30 source acquisitions from 2011 to 2015, over an
 initial 10 km AOI buffer, as an interim routing surface for HAND.
 
@@ -39,6 +52,15 @@ initial 10 km AOI buffer, as an interim routing surface for HAND.
 - Landsat: value 255 masked as nodata, reflectance ×0.004. The mosaic is gap-filled, so values are
   not per-pixel observations, and there is no quality band.
 - Sentinel-1 mosaics: as delivered, not calibrated. GRD (when run) uses `sigma0-ellipsoid`.
+- Salinity proxy classes: Abdikerimova et al. (2026) threshold rules applied independently to each
+  monthly Sentinel-2 NDVI, BSI and NDMI composite from 2016-01 to 2025-12. This is a deterministic
+  proxy layer, not measured EC/ECe or calibrated salinity probability.
+- Salinity temporal evidence: for each target month in 2016-01 to 2025-12, summarize rule-class
+  recurrence and CRSI over its complete trailing 24-month window, requiring at least 18 valid
+  months. These are screening components, not probabilities.
+- Salinity temporal evidence: for each target month in 2016-01 to 2025-12, count rule-class
+  observations in the complete trailing 24-month window, requiring at least 18 valid months; also
+  compute the corresponding trailing CRSI mean. These are screening components, not probabilities.
 - iSDAsoil: uint8 window read, 255 masked, two depth bands used (mean 0-20 cm and mean 20-50 cm).
   Integer scales are applied per layer in `cube/config/datasets/isdasoil.yaml`. The pH and CEC divisors and the bulk-density
   multiplier are the ones still to be checked against the iSDAsoil technical documentation; clay,
