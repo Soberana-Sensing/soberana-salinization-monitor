@@ -19,6 +19,9 @@ data/raw/*
 !data/raw/REGISTRY.csv
 data/interim/*
 !data/interim/README.md
+!data/interim/classification/
+data/interim/classification/*
+!data/interim/classification/README.md
 !data/interim/hand/
 data/interim/hand/*
 !data/interim/hand/README.md

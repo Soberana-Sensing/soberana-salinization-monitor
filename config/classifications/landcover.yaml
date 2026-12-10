@@ -54,7 +54,7 @@ features:
     - deltadtm/deltadtm
     - deltadtm/HAND
   dynamic_world: false
-  statistics: [mean, median, iqr, min, max, harmonic_annual, harmonic_semiannual]
+  statistics: [mean, min, max]
 
 evaluation:
   spatial_block_km: 1

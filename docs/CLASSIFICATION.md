@@ -100,8 +100,8 @@ Training uses every eligible month from 2016-01 to 2025-12, not a 24-month subse
 sample is one pixel-month, and its feature vector aggregates a trailing window ending at that month:
 
 - window: 24 months, requiring at least 6 usable months
-- per index: mean, median, interquartile range, minimum, maximum
-- same-month multi-year climatology and annual/semi-annual harmonics
+- per index: mean, minimum, and maximum over the window
+- same-month multi-year climatology and annual/semi-annual harmonics (next addition)
 - static terrain and distance-to-channel features
 - `n_valid`, month-of-year, and optional Dynamic World probabilities
 
@@ -120,6 +120,33 @@ definition is identical in training and production.
    calibration error. This is the only number that may be published as accuracy.
 4. Class weights or balanced sampling for mudflat, salt flat, settlement, and watercourse.
 5. Calibration on a held-out fold, so `confidence` means what it says.
+
+## First baseline (2026-12-10)
+
+Inputs: Géo Sénégal 2020 labels, 62 features from the 24-month window ending in each month of 2020,
+652,032 pixel-month rows sampled at half the labelled pixels. Model: histogram gradient boosting,
+balanced class weights, 200 iterations. Validation: 1 km spatial blocks, 5 folds.
+
+| Metric | M0 majority | M1 gradient boosting |
+|---|---|---|
+| Accuracy | 0.535 | 0.831 |
+| Cohen's kappa | 0.000 | 0.738 |
+| Macro F1 | 0.116 | 0.687 |
+
+Per class, F1 is 0.912 for savanna, 0.777 for rain-fed cropland, 0.727 for mudflat, 0.720 for salt
+flat, 0.722 for watercourse, and 0.262 for settlement. Settlement is the weak class: 1,024 labelled
+pixels, only 0.9 % of the AOI.
+
+These numbers are an in-year score against weak labels. The 2020 map trained and tested on itself,
+so 0.831 says the features separate the labelled polygons, not that the product is 83 % accurate.
+The independent sample and the 2015→2020 transfer are still required.
+
+Reproduce with:
+
+```sh
+python scripts/build_landcover_features.py --year 2020
+python scripts/run_landcover_baseline.py --year 2020 --pixel-fraction 0.5
+```
 
 ## Near-real-time pipeline
 
