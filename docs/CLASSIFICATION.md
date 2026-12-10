@@ -66,17 +66,19 @@ Consequences:
 
 Defined in `soberana_toolkit.classification.taxonomy.TAXONOMY_V1`.
 
-| Source code | Géo Sénégal class | Canonical code |
-|---|---|---|
-| 1 | Savane | 1 |
-| 3 | Culture pluviale | 2 |
-| 6 | Vasière | 3 |
-| 7 | Tanne | 4 |
-| 4 | Cours d'eau | 5 |
-| 8 | Localité | 6 |
-| 2, 5, 9, 10, 11, 12 | Forêt, Mangrove, Plaine inondable, Sol nu, Mare, Carrière | 0 (excluded) |
+| Source code | Géo Sénégal class | English | Canonical code |
+|---|---|---|---|
+| 1 | Savane | savanna | 1 |
+| 3 | Culture pluviale | rain-fed cropland | 2 |
+| 6 | Vasière | mudflat | 3 |
+| 7 | Tanne | salt flat | 4 |
+| 4 | Cours d'eau | watercourse | 5 |
+| 8 | Localité | settlement | 6 |
+| 2, 5, 9, 10, 11, 12 | Forêt, Mangrove, Plaine inondable, Sol nu, Mare, Carrière | forest, mangrove, floodplain, bare soil, pond, quarry / mine | 0 (excluded) |
 
-Code 0 is nodata or unmapped. It is excluded from training and scoring.
+Code 0 is nodata or unmapped. It is excluded from training and scoring. Each class carries both a
+French display label and an English one; legends and long names are written as
+`Savane (savanna)` so the product reads the same way as the source maps.
 
 ## Model ladder
 
@@ -235,12 +237,13 @@ independent validation sample and for future label additions.
 | `confidence` | `t, y, x` | probability of the assigned class |
 | `second_class` | `t, y, x` | second most likely canonical code |
 
-Class names come from the `legend` attribute (`1=Savane;...`) on `class`, which is the attribute
-the toolkit browser reads to build class swatches. The labels are French to match the Géo Sénégal
-source legend; the canonical keys used in variable names are English (`prob_savanna` etc.).
-`second_class` deliberately carries no legend: it uses the same codes, and a second legend would
-make the browser offer two identical class sources. Probabilities are raw `predict_proba` values
-for now; calibration is still open, so `confidence` is not yet a calibrated probability.
+Class names come from the `legend` attribute (`1=Savane (savanna);...`) on `class`, which is the
+attribute the toolkit browser reads to build class swatches. Labels are bilingual French (English),
+matching the Géo Sénégal source legends; variable names use the English canonical keys
+(`prob_savanna` etc.). `second_class` deliberately carries no legend: it uses the same codes, and a
+second legend would make the browser offer two identical class sources. Probabilities are raw
+`predict_proba` values for now; calibration is still open, so `confidence` is not yet a calibrated
+probability.
 
 A per-pixel table (class, probabilities, indices, terrain) is written separately for downstream
 salinity and stress models so they do not re-derive features.

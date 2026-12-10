@@ -56,9 +56,8 @@ def run(
     model = new_classifier()
     model.fit(table.features, table.labels)
     classes = tuple(int(value) for value in model.classes_)
-    labels_by_code = TAXONOMY_V1.labels()
+    labels_by_code = TAXONOMY_V1.bilingual_labels()
     keys_by_code = {item.code: item.key for item in TAXONOMY_V1.classes}
-    legend = ";".join(f"{code}={labels_by_code[code]}" for code in classes)
 
     months, y, x = _predict_years(
         model,
@@ -75,7 +74,7 @@ def run(
         x,
         classes,
         keys_by_code,
-        legend,
+        labels_by_code,
         output,
         model_path,
         train_year,
@@ -131,7 +130,7 @@ def _write(
     x,
     classes,
     keys_by_code,
-    legend,
+    labels_by_code,
     output,
     model_path,
     train_year,
@@ -139,6 +138,7 @@ def _write(
     config,
 ):
     grid_sha256 = load_grid(config["grid"], directory="config/grids").sha256()
+    legend = ";".join(f"{code}={labels_by_code[code]}" for code in classes)
     dataset = xr.Dataset(
         {
             "class": (
@@ -156,7 +156,7 @@ def _write(
                     ("t", "y", "x"),
                     np.stack([month["probability"][index] for month in months]),
                     {
-                        "long_name": f"probability of {TAXONOMY_V1.labels()[code]}",
+                        "long_name": f"probability of {labels_by_code[code]}",
                         "units": "1",
                         "description": "Classifier probability for this class.",
                     },

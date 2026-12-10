@@ -17,9 +17,10 @@ independently validated accuracy.
 | `confidence` | probability of the assigned class |
 | `second_class` | runner-up class code, same legend as `class` |
 
-The six classes are savanna, rain-fed cropland, mudflat, salt flat, watercourse, and settlement,
-labelled in French to match the source legend. Probabilities come from `predict_proba` and are not
-calibrated yet; `confidence` is not a calibrated probability.
+The six classes are savanna, rain-fed cropland, mudflat, salt flat, watercourse, and settlement.
+Labels are bilingual French (English) to match the Géo Sénégal source legend, for example
+`3=Vasière (mudflat)`. Probabilities come from `predict_proba` and are not calibrated yet;
+`confidence` is not a calibrated probability.
 
 Mean confidence is about 0.87–0.89 across months. Example mid-year slices: 2020-06 assigns 54,144
 pixels to savanna, 28,645 to rain-fed cropland, 12,147 to mudflat, 10,798 to salt flat, 1,558 to
