@@ -1,14 +1,15 @@
 # Land-cover classification
 
-Status: design and taxonomy v1. The taxonomy and the comparison utility exist; no model is trained
-yet. Data windows in this document are 2016-01 to 2025-12 unless stated otherwise.
+Status: the six-class monthly land-cover baseline and a separate three-class salinity-proxy rule
+layer exist. The proxy layer uses Sentinel-2 monthly indices from 2016-01 to 2025-12; the trained
+land-cover baseline uses Géo Sénégal reference years 2015 and 2020.
 
 ## Product
 
 A monthly land-cover map on the fixed `utm28_30m` grid (EPSG:32628, 30 m, 354 × 307 cells), with a
-hard class, calibrated per-class probabilities, and a confidence value. The product is recomputed
-when a new monthly composite lands, and the saved probabilities are the input to later salinity and
-vegetation-stress models.
+hard class and per-class model scores. The current M1 `predict_proba` values and confidence are not
+calibrated. The product is recomputed when a new monthly composite lands, and the saved scores are
+inputs to later salinity and vegetation-stress models.
 
 The target is land cover, not crop condition. Monthly water and vegetation dynamics enter as
 features; the class itself is expected to change slowly.
@@ -215,6 +216,51 @@ settlement. By 2025-06 savanna is 56 %,
 cropland 20 %, mudflat 14 %, salt flat 7 %, with both small classes barely moved. Those are model
 outputs, not observations; nothing has tested them against field data.
 
+## Abdikerimova 2026 salinity-proxy rule layer
+
+The paper “A Hybrid Spatio-Temporal Model for Probabilistic Mapping of Soil Salinity in Arid
+Regions” (*IEEE Access*, published 2026-02-02, doi:10.1109/ACCESS.2026.3659988) generates proxy
+labels pixel by pixel from NDVI, BSI and NDMI. The toolkit now provides the reusable
+`abdikerimova2026_spectral_classes()` function; the project wrapper writes
+`data/derived/salinity_spectral_rules/class.nc`. The browser discovers its `class` variable as a
+separate categorical layer beside the six-class land-cover product.
+
+| Code | Class | Pixelwise rule |
+|---:|---|---|
+| 1 | NORMA | NDVI >= 0.30, BSI < 0, NDMI >= -0.05 |
+| 2 | SALINE | NDVI < 0.15, BSI > 0.20, NDMI < -0.10 |
+| 3 | SAND | NDVI < 0.15, 0 <= BSI <= 0.20, NDMI < 0 |
+| 0 | UNKNOWN/nodata | no rule matches, or any of the three inputs is non-finite |
+
+The paper says SAND has “very low NDVI” without a separate numeric cutoff; elsewhere it groups
+SALINE and SAND below NDVI 0.15. This implementation uses 0.15 for SAND and records that choice as
+an operational interpretation. `BSI` and `NDMI` use the project formulas in
+`config/datasets/s2_l2a_monthly.yaml`: normalized bare-soil difference and normalized NIR–SWIR
+moisture difference.
+
+The paper built annual summer composites for 2020–2025 (June 15 to September 15), and generated
+proxy labels from them. The Diattang layer instead applies the same threshold rules to each monthly
+composite from 2016-01 to 2025-12, as requested for the browser. This exposes seasonal changes and
+is a method adaptation, not a replication of the paper's annual summer protocol.
+
+These are deterministic hard classes, not model probabilities. They mean “matches this spectral
+rule,” not confirmed salinity, soil EC/ECe, or calibrated risk. Unknown pixels are left unclassified
+rather than forced into one of the three classes.
+
+Rebuild the monthly layer from the project root:
+
+```sh
+python scripts/build_salinity_spectral_rules.py
+```
+
+The paper's complete hybrid model combines latent Gaussian-mixture regimes, a
+histogram-gradient-boosting classifier, and isotonic calibration. The project already has
+Sentinel-2 indices and climate/terrain covariates for 2016-01 to 2025-12, so the feature pipeline is
+technically feasible. It is not scientifically supportable as a local salinity model yet: Diattang
+has no independent EC/ECe labels or locally interpreted salinity sample, and the paper's threshold
+labels would make a trained model learn the thresholds it is evaluated against. The Kazakhstan
+study's reported validation is not transferable evidence for the Lower Casamance coast.
+
 ## Near-real-time pipeline
 
 1. A new monthly composite for month M is written.
@@ -240,7 +286,7 @@ independent validation sample and for future label additions.
 |---|---|---|
 | `class` | `t, y, x` | canonical class code, 1–6, 0 for nodata |
 | `prob_<key>` | `t, y, x` | one variable per class key, e.g. `prob_mudflat` |
-| `confidence` | `t, y, x` | probability of the assigned class |
+| `confidence` | `t, y, x` | raw `predict_proba` score of the assigned class; not calibrated |
 | `second_class` | `t, y, x` | second most likely canonical code |
 
 Class names come from the `legend` attribute (`1=Savane (savanna);...`) on `class`, which is the
@@ -249,7 +295,8 @@ matching the Géo Sénégal source legends; variable names use the English canon
 (`prob_savanna` etc.). `second_class` deliberately carries no legend: it uses the same codes, and a
 second legend would make the browser offer two identical class sources. Probabilities are raw
 `predict_proba` values for now; calibration is still open, so `confidence` is not yet a calibrated
-probability.
+probability. The separate Abdikerimova spectral-rule layer has hard classes only and no
+probabilities.
 
 A per-pixel table (class, probabilities, indices, terrain) is written separately for downstream
 salinity and stress models so they do not re-derive features.

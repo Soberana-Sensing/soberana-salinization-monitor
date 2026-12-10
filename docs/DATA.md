@@ -24,6 +24,7 @@ Registry of record: `cube/config/sources.yaml`, written by the pipeline. Sizes a
 | `geosenegal_occsol_2015` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2015, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 | `geosenegal_occsol_2020` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2020, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 | `landcover_monthly` | model output, `landcover_2020.joblib` applied to monthly S1/S2/terrain features | 2016-01 to 2025-12, 120 slices (first valid month 2016-06) | 30 m, EPSG:32628 | `class`, 6 probabilities, `confidence`, `second_class` | 268 MB |
+| `salinity_spectral_rules` | Abdikerimova et al. (2026) NDVI/BSI/NDMI thresholds applied to monthly Sentinel-2 indices | 2016-01 to 2025-12, 120 months | 30 m, EPSG:32628 | `class` (NORMA/SALINE/SAND; 0 unknown) | 1.4 MB |
 
 The two Géo Sénégal layers are also the weak training labels for `docs/CLASSIFICATION.md`. They are
 polygon-derived and near-duplicates, not independent ground truth, so they cannot validate the
@@ -49,6 +50,9 @@ initial 10 km AOI buffer, as an interim routing surface for HAND.
 - Landsat: value 255 masked as nodata, reflectance ×0.004. The mosaic is gap-filled, so values are
   not per-pixel observations, and there is no quality band.
 - Sentinel-1 mosaics: as delivered, not calibrated. GRD (when run) uses `sigma0-ellipsoid`.
+- Salinity proxy classes: Abdikerimova et al. (2026) threshold rules applied independently to each
+  monthly Sentinel-2 NDVI, BSI and NDMI composite from 2016-01 to 2025-12. This is a deterministic
+  proxy layer, not measured EC/ECe or calibrated salinity probability.
 - iSDAsoil: uint8 window read, 255 masked, two depth bands used (mean 0-20 cm and mean 20-50 cm).
   Integer scales are applied per layer in `cube/config/datasets/isdasoil.yaml`. The pH and CEC divisors and the bulk-density
   multiplier are the ones still to be checked against the iSDAsoil technical documentation; clay,
