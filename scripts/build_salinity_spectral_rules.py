@@ -84,7 +84,6 @@ def build(derived: Path, output: Path, *, grid_name: str, aoi: Path) -> Path:
                 "zlib": True,
                 "complevel": 4,
                 "dtype": "int16",
-                "_FillValue": 0,
                 "grid_mapping": "crs",
             }
         },
