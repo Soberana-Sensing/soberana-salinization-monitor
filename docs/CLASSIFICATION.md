@@ -1,0 +1,172 @@
+# Land-cover classification
+
+Status: design and taxonomy v1. The taxonomy and the comparison utility exist; no model is trained
+yet. Data windows in this document are 2016-01 to 2025-12 unless stated otherwise.
+
+## Product
+
+A monthly land-cover map on the fixed `utm28_30m` grid (EPSG:32628, 30 m, 354 × 307 cells), with a
+hard class, calibrated per-class probabilities, and a confidence value. The product is recomputed
+when a new monthly composite lands, and the saved probabilities are the input to later salinity and
+vegetation-stress models.
+
+The target is land cover, not crop condition. Monthly water and vegetation dynamics enter as
+features; the class itself is expected to change slowly.
+
+## Inputs
+
+| Input | Dates | Use |
+|---|---|---|
+| `s2_l2a_monthly` indices, 15 layers | 2016-01 to 2025-12, 120 months | spectral and seasonal features |
+| `s2_l2a_monthly/n_valid`, `n_images` | 2016-01 to 2025-12 | observation quality |
+| `s1_grd_monthly` ascending sigma0, VV/VH/diff/ratio | 2016-01 to 2025-12, 120 months | structure and moisture features |
+| `dem_glo30/dem`, `slope_deg`, `HAND` | source acquisitions 2011–2015 | static terrain features |
+| `deltadtm/deltadtm`, `HAND` | published 2024, no single acquisition date | static elevation and drainage features |
+| `geosenegal_occsol_2015` | reference year 2015, no acquisition date published | weak training labels |
+| `geosenegal_occsol_2020` | reference year 2020, no acquisition date published | weak training labels |
+| `dynamic_world` class probabilities | 2016-01 to 2025-12, 120 months | optional ablation feature, never a headline input |
+
+Sentinel-1: the AOI has no descending acquisitions. The descending outputs are entirely nodata; the
+ascending outputs have valid sigma0 at every pixel in every month, with 1 to 3 ascending passes per
+pixel per month. Classification uses the ascending series only.
+
+## Labels and their limits
+
+The Géo Sénégal OCCSOL polygons are the only reference labels. They are a 12-class vector product
+rasterised to 30 m, not a 30 m observation, and their class scale is not published.
+
+Only six classes have usable support in the AOI:
+
+| Canonical code | Class | 2015 pixels | 2020 pixels |
+|---|---|---|---|
+| 1 | Savanna | 57,902 | 57,682 |
+| 2 | Rain-fed cropland | 25,605 | 25,615 |
+| 3 | Mudflat | 13,834 | 12,119 |
+| 4 | Salt flat | 9,067 | 10,741 |
+| 5 | Watercourse | 1,490 | 1,490 |
+| 6 | Settlement | 745 | 1,024 |
+
+Forest has 35 pixels in 2015 and 7 in 2020, so it is excluded. Mangrove, floodplain, bare soil,
+pond, and quarry do not occur in the labelled AOI, so they cannot be learned and are excluded rather
+than merged into a neighbouring class. The 2015 and 2020 maps agree on about 97 % of overlapping
+cells because they derive from the same polygon source; the difference is mostly mudflat becoming
+salt flat.
+
+Consequences:
+
+- The labels are weak supervision, not ground truth. The 2015 and 2020 maps are near-duplicates, so
+  agreement between them is a consistency check, not an accuracy estimate.
+- The classification is only valid for the six classes above. `docs/DATA.md` must stop calling the
+  Géo Sénégal layers validation-only once they feed the classifier, and an independent validation
+  sample becomes mandatory before any accuracy is reported.
+- The 2015 labels have no same-year optical composite because the cube starts in 2016-01. They can
+  be paired with 2016 features as auxiliary training data, with the one-year mismatch recorded.
+
+## Taxonomy v1
+
+Defined in `soberana_toolkit.classification.taxonomy.TAXONOMY_V1`.
+
+| Source code | Géo Sénégal class | Canonical code |
+|---|---|---|
+| 1 | Savane | 1 |
+| 3 | Culture pluviale | 2 |
+| 6 | Vasière | 3 |
+| 7 | Tanne | 4 |
+| 4 | Cours d'eau | 5 |
+| 8 | Localité | 6 |
+| 2, 5, 9, 10, 11, 12 | Forêt, Mangrove, Plaine inondable, Sol nu, Mare, Carrière | 0 (excluded) |
+
+Code 0 is nodata or unmapped. It is excluded from training and scoring.
+
+## Model ladder
+
+M0 is the comparison floor: majority class, Dynamic World argmax, and SCL hard class. The toolkit
+comparison utility scores all of them with the same confusion matrix and per-class metrics.
+
+M1 is the baseline model: per-pixel gradient-boosted trees on Sentinel-2 indices, ascending
+Sentinel-1 sigma0, terrain, and quality features. Dynamic World is an optional flag. The headline M1
+run excludes Dynamic World so that the Dynamic World baseline stays independent; an M1+DW ablation
+reports whether it adds value.
+
+M2 is a temporal sequence model over monthly features. It must beat M1 on spatial cross-validation
+before it is adopted.
+
+M3 is self-supervised pretraining on the unlabeled 2016-01 to 2025-12 series, fine-tuned on the
+reference labels. It is research, behind an optional dependency, and does not block M1.
+
+### Features and the trailing window
+
+Training uses every eligible month from 2016-01 to 2025-12, not a 24-month subset. Each training
+sample is one pixel-month, and its feature vector aggregates a trailing window ending at that month:
+
+- window: 24 months, requiring at least 6 usable months
+- per index: mean, median, interquartile range, minimum, maximum
+- same-month multi-year climatology and annual/semi-annual harmonics
+- static terrain and distance-to-channel features
+- `n_valid`, month-of-year, and optional Dynamic World probabilities
+
+The trailing window is causal: a prediction for month M only uses months up to and including M.
+For 2016-01 to 2017-12 the window is partial; those samples are still usable when the minimum
+observation count is met. At inference, month M uses the same 24-month window, so the feature
+definition is identical in training and production.
+
+## Evaluation
+
+1. Spatial block cross-validation, with blocks of about 1 km, so nearby polygon labels cannot leak
+   into the test fold.
+2. Temporal transfer 2015→2020 and 2020→2015 as a consistency check only.
+3. An independent stratified sample of 300–500 points, photo-interpreted once and held out
+   permanently. Report overall accuracy, macro F1, per-class IoU, the confusion matrix, and
+   calibration error. This is the only number that may be published as accuracy.
+4. Class weights or balanced sampling for mudflat, salt flat, settlement, and watercourse.
+5. Calibration on a held-out fold, so `confidence` means what it says.
+
+## Near-real-time pipeline
+
+1. A new monthly composite for month M is written.
+2. The feature builder assembles the 24-month window ending at M on `utm28_30m`.
+3. The saved model predicts class probabilities.
+4. The writer appends month M to `data/derived/landcover_monthly/landcover_monthly.nc` with
+   `model_version`, `taxonomy_version`, `training_label_years`, `feature_window_months`, and
+   `code_version` attributes.
+5. A monitor records per-class area, mean confidence, and change rate against month M-1.
+
+Retraining is event-driven, not monthly: new labels, a taxonomy change, or sustained drift in class
+area or confidence. Monthly retraining on pseudo-labels is not allowed because it would make the
+product unauditable.
+
+Low-confidence and changed pixels form the active-learning queue. They are candidates for the
+independent validation sample and for future label additions.
+
+## Output contract
+
+`data/derived/landcover_monthly/landcover_monthly.nc`:
+
+| Variable | Dims | Meaning |
+|---|---|---|
+| `class` | `t, y, x` | canonical class code, 1–6, 0 for nodata |
+| `probability` | `t, class, y, x` | calibrated per-class probability |
+| `confidence` | `t, y, x` | probability of the assigned class |
+| `second_class` | `t, y, x` | second most likely canonical code |
+
+A per-pixel table (class, probabilities, indices, terrain) is written separately for downstream
+salinity and stress models so they do not re-derive features.
+
+## Toolkit boundary
+
+The toolkit owns the mechanics: taxonomy, label mapping, feature builder, model fit/save/load,
+chunked prediction, comparison metrics, and evaluation. The project owns the taxonomy policy, label
+role, feature selection, and publication. Candidate layout:
+
+```
+src/soberana_toolkit/classification/
+  taxonomy.py
+  compare.py
+  labels.py
+  features.py
+  model.py
+  predict.py
+  evaluate.py
+```
+
+Implemented now: `taxonomy.py` and `compare.py`.

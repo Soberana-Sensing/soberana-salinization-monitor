@@ -1,0 +1,72 @@
+# Monthly land-cover classification, taxonomy v1.
+# Labels: Géo Sénégal OCCSOL reference years 2015 and 2020, no acquisition date published.
+# Features: 2016-01 to 2025-12 monthly composites, 24-month causal window.
+name: landcover_monthly
+group: classification
+grid: utm28_30m
+
+taxonomy:
+  version: v1
+  source: geosenegal_occsol
+  mapping:
+    1: savanna
+    3: rainfed_cropland
+    6: mudflat
+    7: salt_flat
+    4: watercourse
+    8: settlement
+  exclude: [2, 5, 9, 10, 11, 12]
+
+labels:
+  datasets: [geosenegal_occsol_2015, geosenegal_occsol_2020]
+  years: [2015, 2020]
+  # 2015 has no same-year composite; pair it with 2016 features as auxiliary data.
+  auxiliary_year_offset: {2015: 1}
+
+features:
+  window_months: 24
+  min_window_months: 6
+  s2:
+    - SI1
+    - SI2
+    - SI3
+    - CRSI
+    - BSI
+    - NDVI
+    - SAVI
+    - MSAVI2
+    - WDVI
+    - NDWI
+    - MNDWI
+    - NDMI
+    - NDRE
+    - SRCI
+    - NDCI
+  s1_ascending:
+    - sigma0_vv_db_asc
+    - sigma0_vh_db_asc
+    - diff_vv_vh_db_asc
+    - ratio_vv_vh_asc
+  static:
+    - dem_glo30/dem
+    - dem_glo30/slope_deg
+    - dem_glo30/HAND
+    - deltadtm/deltadtm
+    - deltadtm/HAND
+  dynamic_world: false
+  statistics: [mean, median, iqr, min, max, harmonic_annual, harmonic_semiannual]
+
+evaluation:
+  spatial_block_km: 1
+  metrics: [accuracy, macro_f1, per_class_iou, kappa, calibration_error]
+  independent_sample_points: 400
+
+model:
+  kind: hist_gradient_boosting
+  class_weight: balanced
+  calibrate: true
+  random_state: 42
+
+output:
+  dir: data/derived/landcover_monthly
+  variables: [class, probability, confidence, second_class]

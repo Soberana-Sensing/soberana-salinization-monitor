@@ -24,8 +24,16 @@ Registry of record: `cube/config/sources.yaml`, written by the pipeline. Sizes a
 | `geosenegal_occsol_2015` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2015, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 | `geosenegal_occsol_2020` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2020, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 
-Configured but not yet on disk: `s1_grd_monthly` (heavy, graph verified only), `clms_phenology_yearly`
-(job never started), `deltadtm`, `chirps_daily`, `era5_land_monthly`, `jrc_gsw` (all hand downloads).
+The two Géo Sénégal layers are also the weak training labels for `docs/CLASSIFICATION.md`. They are
+polygon-derived and near-duplicates, not independent ground truth, so they cannot validate the
+classifier they train.
+
+Configured but not yet on disk: `chirps_daily` and `jrc_gsw` (hand downloads), and
+`clms_phenology_yearly` (job never started). `s1_grd_monthly` is on disk and usable: the AOI has no
+descending acquisitions, so the descending layers are entirely nodata, while the ascending layers
+hold valid sigma0 at every pixel in every month from 2016-01 to 2025-12, with 1 to 3 ascending
+passes per pixel per month. Use the ascending series and ignore the descending files, which exist
+only because the graph writes both orbit tracks.
 `dem_glo30_hand_buffer` uses Copernicus GLO-30 source acquisitions from 2011 to 2015, over an
 initial 10 km AOI buffer, as an interim routing surface for HAND.
 
