@@ -69,4 +69,4 @@ model:
 
 output:
   dir: data/derived/landcover_monthly
-  variables: [class, probability, confidence, second_class]
+  variables: [class, prob_*, confidence, second_class]

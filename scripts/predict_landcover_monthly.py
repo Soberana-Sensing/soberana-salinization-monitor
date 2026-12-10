@@ -1,6 +1,6 @@
 """Fit the 2020 land-cover model and write monthly class and probability rasters.
 
-Usage: python scripts/predict_landcover_monthly.py --start-year 2020 --end-year 2025
+Usage: python scripts/predict_landcover_monthly.py --start-year 2016 --end-year 2025
 """
 
 import argparse
@@ -291,7 +291,7 @@ def _package_version() -> str:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--train-year", type=int, default=2020)
-    parser.add_argument("--start-year", type=int, default=2020)
+    parser.add_argument("--start-year", type=int, default=2016)
     parser.add_argument("--end-year", type=int, default=2025)
     parser.add_argument("--features-dir", type=Path, default=Path("data/interim/classification"))
     parser.add_argument("--derived", type=Path, default=Path("data/derived"))

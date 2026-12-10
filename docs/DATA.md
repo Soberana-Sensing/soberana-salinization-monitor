@@ -23,7 +23,7 @@ Registry of record: `cube/config/sources.yaml`, written by the pipeline. Sizes a
 | `isdasoil` | iSDAsoil S3 COGs, windowed read | epoch 2001-01-01 to 2017-01-01 | 30 m, EPSG:3857 | 10 soil covariates | 5 MB |
 | `geosenegal_occsol_2015` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2015, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
 | `geosenegal_occsol_2020` | Géo Sénégal land-cover polygons, ND-28-II (Ziguinchor), rasterised | reference year 2020, no acquisition date published | 30 m, EPSG:32628 | `occsol` (12 classes, French and English legend) | 0.4 MB |
-| `landcover_monthly` | model output, `landcover_2020.joblib` applied to monthly S1/S2/terrain features | 2020-01 to 2025-12, 72 months | 30 m, EPSG:32628 | `class`, 6 probabilities, `confidence`, `second_class` | 168 MB |
+| `landcover_monthly` | model output, `landcover_2020.joblib` applied to monthly S1/S2/terrain features | 2016-01 to 2025-12, 120 slices (first valid month 2016-06) | 30 m, EPSG:32628 | `class`, 6 probabilities, `confidence`, `second_class` | 268 MB |
 
 The two Géo Sénégal layers are also the weak training labels for `docs/CLASSIFICATION.md`. They are
 polygon-derived and near-duplicates, not independent ground truth, so they cannot validate the

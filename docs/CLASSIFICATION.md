@@ -198,14 +198,20 @@ see where the model is unsure.
 ## Monthly output (2026-12-10)
 
 `scripts/predict_landcover_monthly.py` fits one model on the 2020 labels and the full 2020 feature
-stack, then writes 72 months, 2020-01 to 2025-12, into
+stack, then writes 120 monthly slices, 2016-01 to 2025-12, into
 `data/derived/landcover_monthly/landcover_monthly.nc`. The fitted model and its feature list are
 saved to `data/models/landcover/landcover_2020.joblib` and `.json`. Attributes carry
 `model_version`, `taxonomy_version`, `training_label_years`, `feature_window_months`, `grid`, and
 `code_version`; the companion `run_metadata.json` carries the grid hash and label reference years.
+The 2016-01 to 2016-05 slices are nodata: the 24-month window has fewer than six usable months at
+the start of the cube. Coverage is partial in 2016-06 (87.3 % of AOI pixels), 2016-07 (94.3 %), and
+2016-08 (99.6 %); 2016-09 is the first fully covered month. 2016-2019 are backcast from the
+2020-trained model, not separate historical fits. The reverse transfer check (train 2020, test
+2015) scored 0.514 macro F1 against weak labels, so the early-series classes need extra caution.
 
-Mean confidence is 0.87–0.89. Mid-year 2020-06 assigns 50 % savanna, 26 % rain-fed cropland, 11 %
-mudflat, 10 % salt flat, 1.4 % watercourse, and 1.3 % settlement. By 2025-06 savanna is 56 %,
+For 2020-01 to 2025-12, mean confidence is 0.87–0.89 by month. Mid-year 2020-06 assigns 50 %
+savanna, 26 % rain-fed cropland, 11 % mudflat, 10 % salt flat, 1.4 % watercourse, and 1.3 %
+settlement. By 2025-06 savanna is 56 %,
 cropland 20 %, mudflat 14 %, salt flat 7 %, with both small classes barely moved. Those are model
 outputs, not observations; nothing has tested them against field data.
 

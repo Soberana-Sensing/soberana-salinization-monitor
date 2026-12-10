@@ -12,15 +12,16 @@ One cached feature stack per target year, built on `utm28_30m` from monthly inpu
 - static GLO-30 DEM, slope, HAND, DeltaDTM, and DeltaDTM HAND
 - 24-month causal window, minimum 6 usable months, statistics mean/min/max
 
-Built on 2026-12-10 for 2016 and 2020-2025 with:
+Built on 2026-12-10 for 2016-2025 with:
 
 ```sh
 python scripts/build_landcover_features.py --year 2020
 ```
 
 Each file holds 62 features, 307 × 354 cells, and the 12 months of its year. `features_2016.nc` is
-144 MB because the 24-month window reaches back before the cube starts; the rest are 232-233 MB.
-2016 is the feature year for the 2015 labels, which have no same-year composite.
+144 MB because its first five months are nodata; later yearly caches are 232-233 MB. The 24-month
+window has too few observations for 2016-01 to 2016-05. 2016 is also the feature year for the 2015
+labels, which have no same-year composite.
 
 ## `baseline_<year>.json`
 

@@ -11,7 +11,7 @@ the 24-month window, the taxonomy version, the class legend, the training row co
 generation timestamp. Rewritten by:
 
 ```sh
-python scripts/predict_landcover_monthly.py --train-year 2020 --start-year 2020 --end-year 2025
+python scripts/predict_landcover_monthly.py --train-year 2020 --start-year 2016 --end-year 2025
 ```
 
 Trained 2026-12-10 on 1,304,052 pixel-month rows and 62 features. Label reference year 2020; the
