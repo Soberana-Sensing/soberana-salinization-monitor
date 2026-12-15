@@ -60,6 +60,7 @@ steps:
   risk_score_path: data/derived/risk_score/risk_score.nc
   diagnostics_path: data/derived/risk_diagnostics/diagnostics.nc
   seasonal_features_path: data/derived/risk_seasonal_features/features.nc
+  innovation_maps_path: data/derived/risk_innovation_maps/maps.nc
 
 tuning:
   train_end: "2023-12-01"

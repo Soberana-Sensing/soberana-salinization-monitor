@@ -130,6 +130,27 @@ wet season), use them to calibrate the risk-to-salinity mapping: component
 weights, HAND weight, thresholds, with spatial block hold-out. Filter variances
 stay tuned on the satellite series.
 
+## Innovation diagnostics
+
+Standardized innovations should look like white noise if the filter is
+well specified: variance near 1, lag-1 autocorrelation near 0, few tail
+events. Three levels ship for inspection:
+
+- Monthly maps in `risk_diagnostics` (2016-01-01 to 2025-12-01): scrub the
+  browser date slider to see where and when innovations spike.
+- Static per-pixel maps in `risk_innovation_maps`: innovation variance mean
+  `0.987` (5th–95th percentile 0.18–3.26), lag-1 mean `0.232` (0.02–0.43).
+  Average calibration is good; tails flag pixels where the filter is
+  miscalibrated or missing temporal structure.
+- Per-origin summaries in `risk_backtest.json`: each origin records direct
+  innovation mean, median, variance, and fractions with `|z| > 2` and
+  `|z| > 3`. Pooled stats sit in `summary.direct_innovation_pooled`.
+
+Do not reduce innovations to a median per month alone: median near zero can
+hide variance miscalibration, spatial cancellation, and leftover
+autocorrelation. Diagnostics are shown for inspection, not blended into the
+risk score.
+
 ## January 2026 observed check
 
 The Sentinel-2 pipeline was rerun for 2026-01-01 to 2026-01-31 with identical
