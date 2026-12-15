@@ -21,6 +21,9 @@ projects/diattang/data/raw/*
 !projects/diattang/data/raw/REGISTRY.csv
 projects/diattang/data/interim/*
 !projects/diattang/data/interim/README.md
+!projects/diattang/data/interim/native_grid/
+projects/diattang/data/interim/native_grid/*
+!projects/diattang/data/interim/native_grid/README.md
 !projects/diattang/data/interim/classification/
 projects/diattang/data/interim/classification/*
 !projects/diattang/data/interim/classification/README.md

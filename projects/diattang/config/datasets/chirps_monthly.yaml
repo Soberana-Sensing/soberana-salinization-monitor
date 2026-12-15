@@ -1,10 +1,10 @@
-# CHIRPS v2.0 daily precipitation (1981-01-01 to present), monthly sums and a native-grid raster.
-# The AOI tables hold daily and monthly values; the raster keeps the 0.05 degree source grid.
+# CHIRPS v2.0 daily precipitation (1981-01-01 to present); project outputs cover 2016-2025.
+# AOI tables hold daily/monthly values; the served raster is aligned to utm28_30m.
 # Needs EE_PROJECT in the environment and an Earth Engine login; see docs/earth-engine.md.
 name: chirps_monthly
 group: climate
 
-grid: chirps_005
+grid: utm28_30m
 timeline: monthly_2016_2025
 
 aoi:
@@ -16,7 +16,7 @@ source:
   collection: UCSB-CHG/CHIRPS/DAILY
   citation: Funk et al. 2015, Scientific Data 2, 150066, doi 10.1038/sdata.2015.66
   cadence: daily
-  native_resolution: 0.05
+  native_resolution: 5566            # 0.05 degree source, ~5.6 km at this latitude
   time_start: "2016-01-01"
   time_end: "2025-12-31"
   ee_project: "${EE_PROJECT}"
@@ -31,6 +31,7 @@ source:
         the daily values in the calendar month.
 
 processing:
+  resampling: bilinear
   temporal:
     aggregate:
       period: month
@@ -38,5 +39,10 @@ processing:
 output:
   dir: data/derived/chirps_monthly
   raster: true
-  aoi_daily: aoi_daily.nc
-  aoi_monthly: aoi_monthly.nc
+  # The 30 m raster is a resampled display layer. Statistics and models must use the native
+  # 0.05 degree grid (config/grids/chirps_005.yaml) or the AOI tables, never this raster.
+  visualization_only: true
+  aoi_scale_m: 5566
+  aoi_daily: aoi/aoi_daily.nc
+  aoi_monthly: aoi/aoi_monthly.nc
+  non_spatial: [aoi/aoi_daily.nc, aoi/aoi_monthly.nc]

@@ -6,7 +6,7 @@ layout survives a clone.
 | Folder | Holds |
 | --- | --- |
 | `raw/` | data as delivered or downloaded, untouched |
-| `interim/` | reshaped intermediates, safe to regenerate |
+| `interim/` | buffered routing inputs and preserved source-grid snapshots; not serving outputs |
 | `derived/` | analysis outputs and final cubes |
 
 Dataset configuration lives under `config/datasets/`; it records source and acquisition dates.
