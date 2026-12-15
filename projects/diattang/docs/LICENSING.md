@@ -2,16 +2,16 @@
 
 Two licences, split by what is being licensed.
 
-**Code** — Apache-2.0, full text in `LICENSE`. Covers `app/`, `scripts/`, notebooks, and any other
-executable or configuration file. Permits commercial use, modification and redistribution, with a
-patent grant and attribution requirements.
+**Code** — Apache-2.0, full text in `../../LICENSE`. Covers scripts, notebooks, and executable or
+configuration files in this project. Permits commercial use, modification and redistribution, with
+a patent grant and attribution requirements.
 
-**Data, documentation and map products** — CC BY 4.0. Covers everything under `data/aoi/`,
-`data/derived/` (our own products), `docs/`, and the text of this repository. Attribution:
+**Data, documentation and map products** — CC BY 4.0. Covers everything under this project’s
+`data/aoi/`, `data/derived/` (our own products), `docs/`, and project text. Attribution:
 "Soberana Sensing, Soberana Salinization Monitor", with the version or retrieval date.
 
 Third-party data keeps its own licence and is never relicensed by us. Per-source licences are in
-`docs/DATA.md`; the mandatory attributions are:
+`DATA.md`; the mandatory attributions are:
 
 - Sentinel-1 and Sentinel-2: Copernicus data, free and open under the Copernicus Data Space
   Ecosystem terms. Fetched through Element 84 Earth Search (`sentinel-cogs`, `sentinel-s1-l1c`

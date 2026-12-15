@@ -9,6 +9,7 @@ from shapely import make_valid
 
 RAW = Path(__file__).resolve().parents[1] / "data" / "raw" / "geosenegal"
 OUT = Path(__file__).resolve().parents[1] / "data" / "derived" / "geosenegal_preview"
+AOI = Path(__file__).resolve().parents[1] / "data" / "aoi" / "diattang.geojson"
 TOPO = "Topo200K_ND-28-II_Ziguinchor_shp.zip"
 OCCSOL = {y: f"occsol_{y}_ziguinchor_nd-28-ii.zip" for y in ("2015", "2020")}
 WATER = "ressources_en_eau.zip"
@@ -61,6 +62,10 @@ def main():
     boreholes_ = boreholes_.cx[305000:392000, 1364000:1438000]
     boreholes_.plot(ax=ax, color="red", markersize=6, label="boreholes")
     coastline().cx[305000:392000, 1364000:1438000].plot(ax=ax, color="black", linewidth=0.8)
+    aoi = gpd.read_file(AOI).to_crs(32628)
+    for ax in axes:
+        aoi.boundary.plot(ax=ax, color="black", linewidth=3, zorder=5)
+        aoi.boundary.plot(ax=ax, color="yellow", linewidth=1.5, zorder=6)
     fig.tight_layout()
     fig.savefig(OUT / "landcover_2015_2020.png", dpi=150)
 

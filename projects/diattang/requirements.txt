@@ -12,8 +12,10 @@ rasterio
 rioxarray
 xarray
 h5netcdf
+h5py
 scipy
 scikit-learn
+statsmodels
 pydeck
 openeo
 
@@ -31,3 +33,7 @@ ipywidgets
 matplotlib
 dask
 plotly
+
+# Tests
+pytest
+ruff

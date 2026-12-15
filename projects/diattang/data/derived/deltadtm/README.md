@@ -23,3 +23,14 @@ The HAND input uses the same asset over the buffered AOI and stays under `data/i
 python -m soberana_toolkit.gee.static_image \
   --config config/datasets/deltadtm_hand_buffer.yaml
 ```
+
+`HAND.nc` was regenerated on 2026-12-14 with the corrected toolkit (HAND measured on the
+depression-filled surface). The previous file is kept as `HAND.nc.bak-2026-12-14`.
+
+```sh
+python -m soberana_toolkit.hydrology.hand \
+  data/interim/hand/deltadtm_buffer/deltadtm.nc data/derived/deltadtm/HAND.nc \
+  --variable dem --elevation-units m --stream-threshold-km2 0.5 \
+  --reference-grid data/derived/dem_glo30/dem.nc --reference-variable dem \
+  --grid utm28_30m --overwrite
+```

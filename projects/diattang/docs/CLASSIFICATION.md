@@ -184,10 +184,11 @@ python scripts/run_landcover_transfer.py \
 ## Viewing the product
 
 The toolkit browser reads every dataset directory under `data/derived/`, so `landcover_monthly`
-shows up with no project-side code. Run it from this project root:
+shows up with no project-side code. Run it from `projects/diattang/`:
 
 ```sh
-python -m streamlit run ../soberana-toolkit/src/soberana_toolkit/serve/app.py
+PYTHONPATH=../../../soberana-toolkit/src \
+  python -m streamlit run ../../../soberana-toolkit/src/soberana_toolkit/serve/app.py
 ```
 
 `class` carries a `code=label` legend, which makes it a selectable classification beside the

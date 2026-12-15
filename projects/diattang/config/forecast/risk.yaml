@@ -1,0 +1,68 @@
+name: diattang_risk_forecast
+description: >-
+  Direct one-month-ahead forecast of a whole-scene monthly salinity-risk proxy.
+  The proxy is a heuristic score, not measured EC/ECe or a calibrated probability.
+
+inputs:
+  CRSI:
+    path: data/derived/s2_l2a_monthly/CRSI.nc
+    variable: CRSI
+    source_window: monthly, 2016-01-01 to 2025-12-01
+  SI3:
+    path: data/derived/s2_l2a_monthly/SI3.nc
+    variable: SI3
+    source_window: monthly, 2016-01-01 to 2025-12-01
+  BSI:
+    path: data/derived/s2_l2a_monthly/BSI.nc
+    variable: BSI
+    source_window: monthly, 2016-01-01 to 2025-12-01
+  NDMI:
+    path: data/derived/s2_l2a_monthly/NDMI.nc
+    variable: NDMI
+    source_window: monthly, 2016-01-01 to 2025-12-01
+
+risk:
+  # High CRSI/NDMI = low risk; high SI3/BSI = high risk. Equal weights.
+  weights: {CRSI: 0.25, SI3: 0.25, BSI: 0.25, NDMI: 0.25}
+  lower_percentile: 2.0
+  upper_percentile: 98.0
+  require_all_components: true
+
+model:
+  kind: local_linear_trend_annual_harmonic_kalman_filter
+  horizon_months: 1
+  transform: logit
+  min_observations: 36
+  level_variance: 0.02
+  trend_variance: 0.001
+  seasonal_variance: 0.01
+  observation_variance: 0.25
+
+# From rolling-origin backtest (targets 2024-01-01 to 2025-12-01): same-month
+# climatology MAE 0.0480 beats direct Kalman 0.0545 and persistence 0.0715.
+# See data/interim/forecast/risk_backtest.json.
+selected_forecast: climatology
+
+precipitation:
+  path: data/derived/chirps_monthly/precipitation.nc
+  variable: precipitation
+  source_window: monthly, 2016-01-01 to 2025-12-01
+
+steps:
+  wet_month_count: 6
+  min_observations_per_year: 3
+  min_years: 3
+  risk_score_path: data/derived/risk_score/risk_score.nc
+  diagnostics_path: data/derived/risk_diagnostics/diagnostics.nc
+  seasonal_features_path: data/derived/risk_seasonal_features/features.nc
+
+static_inputs:
+  - key: HAND
+    path: data/derived/deltadtm/HAND.nc
+    variable: HAND
+    source_date: published 2024; no single acquisition date
+
+output:
+  path: data/derived/risk_forecast/forecast.nc
+  target: next calendar month after final input observation
+  use: exploratory direct risk forecast; refresh inputs before operational use
