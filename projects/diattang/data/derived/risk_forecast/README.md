@@ -17,5 +17,5 @@ rolling-origin backtest and method selection.
 Run from `projects/diattang`:
 
 ```sh
-PYTHONPATH=src diattang-venv/bin/python scripts/forecast_risk.py
+diattang-venv/bin/python -m soberana_toolkit.forecast.run --config config/forecast/risk.yaml
 ```

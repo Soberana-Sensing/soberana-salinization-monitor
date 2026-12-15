@@ -22,7 +22,8 @@ inputs:
     source_window: monthly, 2016-01-01 to 2025-12-01
 
 risk:
-  # High CRSI/NDMI = low risk; high SI3/BSI = high risk. Equal weights.
+  # High CRSI/NDMI = low risk (-1); high SI3/BSI = high risk (+1). Equal weights.
+  components: {CRSI: -1, SI3: 1, BSI: 1, NDMI: -1}
   weights: {CRSI: 0.25, SI3: 0.25, BSI: 0.25, NDMI: 0.25}
   lower_percentile: 2.0
   upper_percentile: 98.0
@@ -42,6 +43,8 @@ model:
   trend_variance: 6.14421235332821e-06
   seasonal_variance: 0.0005843344740129396
   observation_variance: 0.25
+  harmonics: 1
+  trend: true
 
 # From rolling-origin backtest (targets 2024-01-01 to 2025-12-01): same-month
 # climatology MAE 0.0480 beats direct Kalman 0.0545 and persistence 0.0715.
@@ -60,6 +63,17 @@ steps:
   risk_score_path: data/derived/risk_score/risk_score.nc
   diagnostics_path: data/derived/risk_diagnostics/diagnostics.nc
   seasonal_features_path: data/derived/risk_seasonal_features/features.nc
+
+tuning:
+  train_end: "2023-12-01"
+  validation_months: 24
+  pixel_stride: 15
+  fit_r: false
+
+observed:
+  validation_dir: data/validation/s2_l2a_monthly_2026_01
+  output: data/derived/risk_observed_2026_01/risk_observed.nc
+  forecast: data/derived/risk_forecast/forecast.nc
 
 static_inputs:
   - key: HAND

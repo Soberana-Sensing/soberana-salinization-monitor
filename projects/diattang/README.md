@@ -48,9 +48,9 @@ Current inputs end 2025-12-01, so configured output targets 2026-01-01. It is a
 historical one-step forecast, not a current operational forecast.
 
 ```sh
-PYTHONPATH=src diattang-venv/bin/python scripts/build_risk_steps.py
-PYTHONPATH=src diattang-venv/bin/python scripts/backtest_risk_forecast.py
-PYTHONPATH=src diattang-venv/bin/python scripts/forecast_risk.py
+diattang-venv/bin/python -m soberana_toolkit.forecast.steps --config config/forecast/risk.yaml
+diattang-venv/bin/python -m soberana_toolkit.forecast.backtest_run --config config/forecast/risk.yaml
+diattang-venv/bin/python -m soberana_toolkit.forecast.run --config config/forecast/risk.yaml
 ```
 
 Step products for browser inspection: monthly `risk_score` and causal filter

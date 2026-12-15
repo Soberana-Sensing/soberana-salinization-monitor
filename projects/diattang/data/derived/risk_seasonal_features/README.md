@@ -12,5 +12,5 @@ single acquisition date published; HAND is not part of the dynamic score).
 Run from `projects/diattang`:
 
 ```sh
-PYTHONPATH=src diattang-venv/bin/python scripts/build_risk_steps.py
+diattang-venv/bin/python -m soberana_toolkit.forecast.steps --config config/forecast/risk.yaml
 ```

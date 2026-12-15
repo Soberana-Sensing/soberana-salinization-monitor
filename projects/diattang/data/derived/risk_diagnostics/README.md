@@ -10,5 +10,5 @@ amplitude and peak month, standardized innovation, cumulative observations.
 Run from `projects/diattang`:
 
 ```sh
-PYTHONPATH=src diattang-venv/bin/python scripts/build_risk_steps.py
+diattang-venv/bin/python -m soberana_toolkit.forecast.steps --config config/forecast/risk.yaml
 ```
