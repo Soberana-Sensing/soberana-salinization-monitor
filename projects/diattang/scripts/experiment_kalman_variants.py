@@ -13,35 +13,16 @@ from pathlib import Path
 
 import numpy as np
 import rioxarray  # noqa: F401
-import xarray as xr
 import yaml
 from forecast_risk import _load_series
-from scipy.special import expit
+from soberana_toolkit.forecast.filter import kalman_forecast
+from soberana_toolkit.forecast.tuning import fit_pooled_variant
 
-from diattang.forecast import _prepare_series
 from diattang.risk import fixed_bounds, monthly_risk, same_month_climatology
-from diattang.tuning import fit_pooled_variant
-
-
-def _design(month: int, *, harmonics: int, trend: bool) -> np.ndarray:
-    values = [1.0]
-    if trend:
-        values.append(0.0)
-    for k in range(1, harmonics + 1):
-        angle = 2 * np.pi * k * month / 12.0
-        values += [np.cos(angle), np.sin(angle)]
-    return np.array(values)
-
-
-def _transition(dim: int, *, trend: bool) -> np.ndarray:
-    matrix = np.eye(dim)
-    if trend:
-        matrix[0, 1] = 1.0
-    return matrix
 
 
 def _generic_forecast(
-    history: xr.DataArray,
+    history,
     *,
     harmonics: int,
     trend: bool,
@@ -50,55 +31,20 @@ def _generic_forecast(
     q_seas: float,
     r: float,
 ):
-    _time_dim, _spatial_dims, shape, times, standardized, valid, center, scale = (
-        _prepare_series(history, "logit")
+    result = kalman_forecast(
+        history,
+        transform="logit",
+        level_variance=q_level,
+        trend_variance=q_trend,
+        seasonal_variance=q_seas,
+        observation_variance=r,
+        harmonics=harmonics,
+        trend=trend,
     )
-    months = times.astype(int) % 12
-    dim = 1 + (1 if trend else 0) + 2 * harmonics
-    transition = _transition(dim, trend=trend)
-    diagonal = [q_level] + ([q_trend] if trend else []) + [q_seas] * (2 * harmonics)
-    process = np.diag(diagonal)
-    pixels = standardized.shape[1]
-    state = np.zeros((pixels, dim))
-    covariance = np.broadcast_to(
-        np.diag([r] + ([0.1] if trend else []) + [1.0] * (2 * harmonics)),
-        (pixels, dim, dim),
-    ).copy()
-    initialized = np.zeros(pixels, dtype=bool)
-    for index in range(standardized.shape[0]):
-        if index:
-            state[initialized] = state[initialized] @ transition.T
-            covariance[initialized] = (
-                transition @ covariance[initialized] @ transition.T + process
-            )
-        observed = valid[index]
-        new = observed & ~initialized
-        state[new, 0] = standardized[index, new]
-        initialized[new] = True
-        update = observed & ~new
-        if update.any():
-            design = _design(int(months[index]), harmonics=harmonics, trend=trend)
-            projected = covariance[update] @ design
-            innovation_var = projected @ design + r
-            gain = projected / innovation_var[:, None]
-            innovation = standardized[index, update] - state[update] @ design
-            state[update] += gain * innovation[:, None]
-            covariance[update] -= np.einsum("ni,nj->nij", gain, projected)
-            covariance[update] = 0.5 * (
-                covariance[update] + covariance[update].transpose(0, 2, 1)
-            )
-    active = (valid.sum(axis=0) >= 36) & initialized
-    next_month = int((times[-1] + np.timedelta64(1, "M")).astype(int) % 12)
-    design_next = _design(next_month, harmonics=harmonics, trend=trend)
-    forecast_state = state @ transition.T
-    forecast_covariance = transition @ covariance @ transition.T + process
-    forecast_std = forecast_state @ design_next
-    var_std = np.einsum("i,nij,j->n", design_next, forecast_covariance, design_next) + r
-    forecast = expit(center + scale * forecast_std)
-    variance = var_std * scale**2 * (forecast * (1.0 - forecast)) ** 2
-    forecast[~active] = np.nan
-    variance[~active] = np.nan
-    return forecast.reshape(shape), variance.reshape(shape)
+    return (
+        np.asarray(result["forecast"].isel(t=0).values, dtype=float),
+        np.asarray(result["forecast_variance"].isel(t=0).values, dtype=float),
+    )
 
 
 def _mae(prediction, actual, valid):

@@ -13,8 +13,8 @@ import numpy as np
 import rioxarray  # noqa: F401
 import xarray as xr
 import yaml
+from soberana_toolkit.forecast.filter import kalman_forecast
 
-from diattang.forecast import kalman_forecast
 from diattang.risk import fixed_bounds, monthly_risk, same_month_climatology
 
 

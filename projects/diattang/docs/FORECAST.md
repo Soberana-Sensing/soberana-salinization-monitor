@@ -1,7 +1,9 @@
 # Direct one-month-ahead risk forecast
 
 Status: experimental. The forecast target is a heuristic whole-scene risk
-proxy, not soil EC/ECe and not a calibrated salinity probability.
+proxy, not soil EC/ECe and not a calibrated salinity probability. Reusable
+filter, tuning, score, and climatology code lives in the Toolkit
+(`soberana_toolkit.forecast`); this project supplies config, scripts, and data.
 
 ## Risk score
 
