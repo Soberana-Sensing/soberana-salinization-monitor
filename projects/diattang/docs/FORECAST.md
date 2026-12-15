@@ -166,6 +166,31 @@ under-modelled, while stable strongly-seasonal pixels are over-smoothed.
 Candidate next step is stratum-specific variance tuning, gated by the same
 rolling-origin backtest.
 
+## Stratum-wise method comparison
+
+Sampled backtest (stride 15, training-window bounds, targets
+2024-01-01 to 2025-12-01, `scripts/compare_stratum_methods.py`; record in
+`data/interim/forecast/stratum_methods.json`):
+
+| Method | Overall MAE |
+|---|---:|
+| Climatology | 0.0484 |
+| Kalman 1-harmonic | 0.0471 |
+| Kalman 2-harmonic | 0.0437 |
+| Climatology + AR(1) anomaly | 0.0434 |
+| Persistence | 0.0640 |
+
+Both two-harmonic Kalman and climatology-plus-AR(1)-anomaly beat climatology
+overall (month-bootstrap CI entirely negative). By HAND quintile, two-harmonic
+wins the two lowest bins by point MAE; anomaly wins the top three. Anomaly
+beats climatology with CI entirely negative in every quintile; two-harmonic
+does so in bins 0–3, marginal in bin 4.
+
+Candidate next step, not yet shipped: confirm anomaly AR(1) at stride 5 on the
+production protocol, then add it as a selectable method in Toolkit
+`forecast.run` with per-stratum AR coefficients from config. Selected method
+stays climatology until that confirmation.
+
 ## January 2026 observed check
 
 The Sentinel-2 pipeline was rerun for 2026-01-01 to 2026-01-31 with identical
