@@ -28,9 +28,13 @@ processing:
   resample: bilinear
   reference_grid: data/derived/dem_glo30/dem.nc
   reference_variable: dem
+  terrain:
+    slope:
+      method: horn
 
 output:
   dir: data/derived/deltadtm
   file: deltadtm.nc
   variable: dem
+  slope_variable: slope_deg
   valid_mask: deltadtm_valid
