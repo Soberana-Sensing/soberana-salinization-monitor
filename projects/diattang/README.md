@@ -32,7 +32,7 @@ The editable Toolkit install supplies shared grid and classification helpers.
 ## Forecast
 
 The forecast target is the risk map itself, not individual indices. A monthly
-whole-scene risk score averages direction-adjusted CRSI (inverted), SI3, BSI,
+whole-scene risk score averages direction-adjusted CRSI (inverted), SI3,
 and NDMI (inverted) from Sentinel-2 composites covering 2016-01-01 to
 2025-12-01, with fixed 2nd–98th percentile scaling. No land-cover map enters the
 score. Next month's score is forecast directly per pixel; HAND stays a separate
