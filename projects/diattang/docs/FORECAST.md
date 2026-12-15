@@ -156,7 +156,8 @@ events. Three levels ship for inspection:
 Do not reduce innovations to a median per month alone: median near zero can
 hide variance miscalibration, spatial cancellation, and leftover
 autocorrelation. Diagnostics are shown for inspection, not blended into the
-risk score.
+risk score. Executed walkthrough with plots:
+`notebooks/kalman_anomaly_diagnostics.ipynb`.
 
 Stratified check (`scripts/diagnose_innovations.py`, output
 `data/interim/forecast/innovation_strata.json`, maps over 2016-01-01 to
