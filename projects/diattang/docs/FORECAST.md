@@ -151,6 +151,21 @@ hide variance miscalibration, spatial cancellation, and leftover
 autocorrelation. Diagnostics are shown for inspection, not blended into the
 risk score.
 
+Stratified check (`scripts/diagnose_innovations.py`, output
+`data/interim/forecast/innovation_strata.json`, maps over 2016-01-01 to
+2025-12-01): miscalibration is structured, not random. By HAND quintile,
+median innovation variance falls from `1.61` in the lowest bin
+(0–0.34 m, 38.7% of pixels with variance > 2) to `0.28` in the highest
+(74.9% with variance < 0.5). By mean-risk quintile it rises from `0.24` to
+`1.62`. By seasonal-amplitude quintile it falls from `1.80` (lowest amplitude,
+43.7% above 2) to `0.24` (highest, 84.5% below 0.5). Lag-1 exceeds 0.3 mainly
+in middle strata (34–44% of pixels), less at extremes (15–21%). Shared
+observation/process variances across all pixels are the main limitation:
+near-channel, high-risk, weakly seasonal pixels are volatile and
+under-modelled, while stable strongly-seasonal pixels are over-smoothed.
+Candidate next step is stratum-specific variance tuning, gated by the same
+rolling-origin backtest.
+
 ## January 2026 observed check
 
 The Sentinel-2 pipeline was rerun for 2026-01-01 to 2026-01-31 with identical
