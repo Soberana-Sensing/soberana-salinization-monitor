@@ -19,6 +19,9 @@ data/raw/*
 !data/raw/REGISTRY.csv
 data/interim/*
 !data/interim/README.md
+!data/interim/native_grid/
+data/interim/native_grid/*
+!data/interim/native_grid/README.md
 !data/interim/hand/
 data/interim/hand/*
 !data/interim/hand/README.md

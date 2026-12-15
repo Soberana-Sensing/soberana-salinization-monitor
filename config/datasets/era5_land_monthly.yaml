@@ -1,10 +1,11 @@
-# ERA5-Land hourly reanalysis (1950-01-01 to present), monthly aggregates and a native-grid raster.
+# ERA5-Land hourly reanalysis (1950-01-01 to present); project outputs cover 2016-2025.
+# AOI tables hold daily/monthly values; served rasters are aligned to utm28_30m.
 # Accumulated bands use the *_hourly variants, which are per-hour values and can be summed.
 # Needs EE_PROJECT in the environment and an Earth Engine login; see docs/earth-engine.md.
 name: era5_land_monthly
 group: climate
 
-grid: era5_land_01
+grid: utm28_30m
 timeline: monthly_2016_2025
 
 aoi:
@@ -16,7 +17,7 @@ source:
   collection: ECMWF/ERA5_LAND/HOURLY
   citation: Muñoz Sabater 2019, ERA5-Land hourly data, doi 10.24381/cds.e2161bac
   cadence: hourly
-  native_resolution: 0.1
+  native_resolution: 11132           # 0.1 degree source, ~11.1 km at this latitude
   time_start: "2016-01-01"
   time_end: "2025-12-31"
   ee_project: "${EE_PROJECT}"
@@ -157,6 +158,7 @@ source:
       description: Atmospheric pressure at the surface.
 
 processing:
+  resampling: bilinear
   temporal:
     aggregate:
       period: month
@@ -164,5 +166,10 @@ processing:
 output:
   dir: data/derived/era5_land_monthly
   raster: true
-  aoi_daily: aoi_daily.nc
-  aoi_monthly: aoi_monthly.nc
+  # The 30 m rasters are resampled display layers. Statistics and models must use the native
+  # 0.1 degree grid (config/grids/era5_land_01.yaml) or the AOI tables, never these rasters.
+  visualization_only: true
+  aoi_scale_m: 11132
+  aoi_daily: aoi/aoi_daily.nc
+  aoi_monthly: aoi/aoi_monthly.nc
+  non_spatial: [aoi/aoi_daily.nc, aoi/aoi_monthly.nc]
