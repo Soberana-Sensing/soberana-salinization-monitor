@@ -9,5 +9,5 @@ using the same pipeline parameters, scaling bounds (from the main series
 Run from `projects/diattang`:
 
 ```sh
-PYTHONPATH=src diattang-venv/bin/python scripts/build_observed_risk.py
+diattang-venv/bin/python -m soberana_toolkit.forecast.observed --config config/forecast/risk.yaml
 ```

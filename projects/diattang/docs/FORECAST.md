@@ -118,7 +118,7 @@ bounds (full-series to 2016-2023 bounds) then move climatology `0.0485 → 0.049
 and persistence `0.0712 → 0.0717`. Climatology used prior years only in both
 protocols. Gate comparisons use the tuning protocol numbers.
 
-Variant experiment (`scripts/experiment_kalman_variants.py`, same sampled
+Variant experiment (same sampled
 backtest): trendless one-harmonic MAE `0.0500`, statistically tied with tuned
 trend model `0.0506`, so the trend state is removable. Two-harmonic trend
 model MAE `0.0441` beats climatology on sampled pixels (bootstrap CI
@@ -158,12 +158,11 @@ sharply from December 2025 into January 2026.
 Run from `projects/diattang`:
 
 ```sh
-PYTHONPATH=src diattang-venv/bin/python scripts/build_risk_steps.py
-PYTHONPATH=src diattang-venv/bin/python scripts/backtest_risk_forecast.py
-PYTHONPATH=src diattang-venv/bin/python scripts/tune_kalman.py
-PYTHONPATH=src diattang-venv/bin/python scripts/experiment_kalman_variants.py
-PYTHONPATH=src diattang-venv/bin/python scripts/forecast_risk.py
-PYTHONPATH=src diattang-venv/bin/python scripts/build_observed_risk.py
+diattang-venv/bin/python -m soberana_toolkit.forecast.steps --config config/forecast/risk.yaml
+diattang-venv/bin/python -m soberana_toolkit.forecast.backtest_run --config config/forecast/risk.yaml
+diattang-venv/bin/python -m soberana_toolkit.forecast.tune --config config/forecast/risk.yaml
+diattang-venv/bin/python -m soberana_toolkit.forecast.run --config config/forecast/risk.yaml
+diattang-venv/bin/python -m soberana_toolkit.forecast.observed --config config/forecast/risk.yaml
 ```
 
 The backtest writes `data/interim/forecast/risk_backtest.json`. The forecast
