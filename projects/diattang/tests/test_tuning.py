@@ -4,7 +4,13 @@ import rioxarray  # noqa: F401
 import xarray as xr
 
 from diattang.forecast import kalman_forecast
-from diattang.tuning import SeasonalLLT, fit_pooled, standardise
+from diattang.tuning import (
+    SeasonalLLT,
+    SeasonalModel,
+    fit_pooled,
+    fit_pooled_variant,
+    standardise,
+)
 
 DEFAULT_PARAMS = np.array([0.02, 0.001, 0.01, 0.25])
 
@@ -84,6 +90,20 @@ def test_fit_pooled_returns_positive_shared_parameters():
     assert fit["q_level"] > 0 and fit["q_trend"] > 0 and fit["q_seas"] > 0
     assert fit["r"] == pytest.approx(0.25)
     assert np.isfinite(fit["nll"])
+
+
+def test_generalised_variant_models_have_finite_loglike_and_fit():
+    _, month, risk = _synthetic_risk()
+    y, _, _ = standardise(risk)
+    for harmonics, trend in ((1, False), (2, True)):
+        model = SeasonalModel(y, month, harmonics=harmonics, trend=trend)
+        assert np.isfinite(model.loglike(model.start_params))
+
+    pixels = np.broadcast_to(risk, (6, risk.size))
+    fit = fit_pooled_variant(pixels, month, harmonics=1, trend=False, n_train=96)
+    assert fit["q_level"] > 0 and fit["q_seas"] > 0
+    assert fit["q_trend"] == 0.0
+    assert fit["harmonics"] == 1 and fit["trend"] is False
 
 
 def test_production_forecast_is_insensitive_to_p0_after_long_series():

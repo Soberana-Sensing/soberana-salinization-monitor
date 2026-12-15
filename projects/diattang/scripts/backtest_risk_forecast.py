@@ -12,10 +12,10 @@ from pathlib import Path
 import numpy as np
 import rioxarray  # noqa: F401
 import yaml
-from forecast_risk import _climatology_forecast, _load_series
+from forecast_risk import _load_series
 
 from diattang.forecast import kalman_forecast
-from diattang.risk import fixed_bounds, monthly_risk
+from diattang.risk import fixed_bounds, monthly_risk, same_month_climatology
 
 
 def _metrics(prediction, actual, valid):
@@ -103,7 +103,11 @@ def run(
         actual = np.asarray(risk.isel(t=target_index).values, dtype=float)
         persistence = np.asarray(risk.isel(t=origin).values, dtype=float)
         target_month = int(times[target_index].astype(int) % 12 + 1)
-        climatology = _climatology_forecast(history, target_month)
+        climatology_da, climatology_var_da = same_month_climatology(
+            history, target_month
+        )
+        climatology = np.asarray(climatology_da.values, dtype=float)
+        climatology_variance = np.asarray(climatology_var_da.values, dtype=float)
 
         direct = forecast_history(history, "logit")
         direct_prediction = np.asarray(direct["forecast"].isel(t=0).values)
@@ -125,9 +129,13 @@ def run(
             & np.isfinite(indirect_prediction)
             & np.isfinite(direct_variance)
             & (direct_variance > 0)
+            & np.isfinite(climatology_variance)
+            & (climatology_variance > 0)
         )
         error = direct_prediction[valid] - actual[valid]
         standard_error = np.sqrt(direct_variance[valid])
+        climatology_error = climatology[valid] - actual[valid]
+        climatology_standard_error = np.sqrt(climatology_variance[valid])
         results.append(
             {
                 "origin": str(times[origin].astype("datetime64[D]")),
@@ -147,6 +155,22 @@ def run(
                 )
                 if valid.any()
                 else None,
+                "climatology_interval_80_coverage": float(
+                    (
+                        np.abs(climatology_error)
+                        <= 1.281552 * climatology_standard_error
+                    ).mean()
+                )
+                if valid.any()
+                else None,
+                "climatology_interval_95_coverage": float(
+                    (
+                        np.abs(climatology_error)
+                        <= 1.959964 * climatology_standard_error
+                    ).mean()
+                )
+                if valid.any()
+                else None,
             }
         )
 
@@ -162,13 +186,14 @@ def run(
     total_pixels = sum(item["pixels"] for item in results if item["pixels"])
     coverage = {}
     for level in (80, 95):
-        key = f"direct_interval_{level}_coverage"
-        coverage[f"direct_interval_{level}_coverage"] = (
-            sum(item[key] * item["pixels"] for item in results if item["pixels"])
-            / total_pixels
-            if total_pixels
-            else None
-        )
+        for prefix in ("direct", "climatology"):
+            key = f"{prefix}_interval_{level}_coverage"
+            coverage[key] = (
+                sum(item[key] * item["pixels"] for item in results if item["pixels"])
+                / total_pixels
+                if total_pixels
+                else None
+            )
 
     def skill(method):
         if summary[method]["mae"] is None or summary["persistence"]["mae"] in (None, 0):

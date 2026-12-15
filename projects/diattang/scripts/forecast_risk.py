@@ -15,7 +15,7 @@ import xarray as xr
 import yaml
 
 from diattang.forecast import kalman_forecast
-from diattang.risk import fixed_bounds, monthly_risk
+from diattang.risk import fixed_bounds, monthly_risk, same_month_climatology
 
 
 def _load_series(config: dict) -> tuple[dict[str, xr.DataArray], list[dict]]:
@@ -41,13 +41,8 @@ def _load_series(config: dict) -> tuple[dict[str, xr.DataArray], list[dict]]:
 
 
 def _climatology_forecast(risk: xr.DataArray, target_month: int, min_years: int = 3):
-    months = np.asarray(risk["t"].values).astype("datetime64[M]").astype(int) % 12 + 1
-    selected = risk.isel(t=np.flatnonzero(months == target_month))
-    values = np.asarray(selected.values, dtype=float)
-    counts = np.isfinite(values).sum(axis=0)
-    with np.errstate(invalid="ignore"):
-        median = np.nanmedian(values, axis=0)
-    return np.where(counts >= min_years, median, np.nan)
+    median, _ = same_month_climatology(risk, target_month, min_years=min_years)
+    return np.asarray(median.values, dtype=float)
 
 
 def build(config_path: Path) -> Path:
@@ -100,13 +95,15 @@ def build(config_path: Path) -> Path:
         .rename("risk_forecast_persistence")
         .expand_dims(coordinates)
     )
-    climatology_values = _climatology_forecast(risk, target_month)
-    climatology = (
-        risk.isel(t=-1, drop=True)
-        .copy(data=climatology_values)
-        .rename("risk_forecast_climatology")
-        .expand_dims(coordinates)
+    climatology_median, climatology_variance = same_month_climatology(
+        risk, target_month
     )
+    climatology = climatology_median.rename("risk_forecast_climatology").expand_dims(
+        coordinates
+    )
+    climatology_variance = climatology_variance.rename(
+        "risk_climatology_variance"
+    ).expand_dims(coordinates)
 
     selected_name = str(config.get("selected_forecast", "kalman"))
     selected_source = {
@@ -127,6 +124,7 @@ def build(config_path: Path) -> Path:
         kalman,
         persistence.to_dataset(),
         climatology.to_dataset(),
+        climatology_variance.to_dataset(),
         selected.to_dataset(),
     ]
     static_sources = []

@@ -56,9 +56,13 @@ formula.
 Direct Kalman improves MAE by 23.7% over persistence, but same-month
 climatology is better still (32.8% improvement). The seasonal cycle dominates
 this monthly score, and level/trend filtering adds little beyond it. Selected
-forecast is therefore climatology. Nominal 80% and 95% direct-Kalman predictive
-intervals covered 89.1% and 95.5% of sampled targets; variances are usable
-diagnostics, not calibrated probabilities.
+forecast is therefore climatology. With tuned Kalman variances (see tuning
+section), direct Kalman MAE on the same stride-5 protocol is `0.0502`, still
+behind climatology `0.0480`. Climatology uncertainty now ships as
+`risk_climatology_variance` (variance of prior same-month values): nominal
+80%/95% intervals covered 72.3%/88.3% of backtest targets, so climatology
+intervals undercover. Tuned Kalman intervals covered 87.6%/94.8%. Variances
+are usable diagnostics, not calibrated probabilities.
 
 These scores measure forecasting of the proxy score. They do not validate
 salinity prediction. No independent EC/ECe samples were available for Diattang
@@ -98,11 +102,27 @@ and seasonal drift are both near zero; the level does the moving.
 Backtest MAE on the sampled pixels: tuned Kalman `0.0506`, default Kalman
 `0.0552`, climatology `0.0490`, persistence `0.0717`. Tuned beats default
 (month-block bootstrap 95% CI for the difference: -0.0088 to -0.0015), but does
-not beat climatology (CI: -0.0035 to +0.0068, crosses zero). Gate failed, so
-defaults and climatology selection stay. Innovation variance under tuned
+not beat climatology (CI: -0.0035 to +0.0068, crosses zero). Tuned values
+therefore ship for the retained Kalman variant and filter diagnostics, while
+the selected forecast stays climatology. Innovation variance under tuned
 parameters is `0.98` with lag-1 autocorrelation `0.19`. P0 sensitivity is
 negligible after 120 months: scaling P0 by 0.1 or 10 changes the December 2025
 forecast by at most `0.004` risk units on sampled pixels.
+
+Baseline MAEs differ from the first backtest (`0.0480`/`0.0715`) for two
+reasons, decomposed experimentally: pixel sample (stride 5 to 15) moves
+climatology `0.0480 → 0.0485` and persistence `0.0715 → 0.0712`; training-only
+bounds (full-series to 2016-2023 bounds) then move climatology `0.0485 → 0.0490`
+and persistence `0.0712 → 0.0717`. Climatology used prior years only in both
+protocols. Gate comparisons use the tuning protocol numbers.
+
+Variant experiment (`scripts/experiment_kalman_variants.py`, same sampled
+backtest): trendless one-harmonic MAE `0.0500`, statistically tied with tuned
+trend model `0.0506`, so the trend state is removable. Two-harmonic trend
+model MAE `0.0441` beats climatology on sampled pixels (bootstrap CI
+-0.0084 to -0.0017) with lag-1 autocorrelation `0.16` versus `0.19`. It is a
+candidate for fuller-sample confirmation and production generalisation, not
+yet shipped.
 
 When EC samples exist (earliest campaigns envisaged before and after the 2027
 wet season), use them to calibrate the risk-to-salinity mapping: component
@@ -124,7 +144,7 @@ Single-month comparison over 108,678 shared pixels, forecast minus observed:
 | Forecast | MAE | RMSE | Bias |
 |---|---:|---:|---:|
 | Climatology (selected) | 0.0437 | 0.0580 | +0.0143 |
-| Direct Kalman | 0.0411 | 0.0681 | -0.0263 |
+| Direct Kalman (tuned) | 0.0398 | 0.0668 | -0.0265 |
 | Persistence | 0.0957 | 0.1137 | -0.0866 |
 
 One month is a sanity check, not model selection: the 24-target backtest above
@@ -138,6 +158,8 @@ Run from `projects/diattang`:
 ```sh
 PYTHONPATH=src diattang-venv/bin/python scripts/build_risk_steps.py
 PYTHONPATH=src diattang-venv/bin/python scripts/backtest_risk_forecast.py
+PYTHONPATH=src diattang-venv/bin/python scripts/tune_kalman.py
+PYTHONPATH=src diattang-venv/bin/python scripts/experiment_kalman_variants.py
 PYTHONPATH=src diattang-venv/bin/python scripts/forecast_risk.py
 PYTHONPATH=src diattang-venv/bin/python scripts/build_observed_risk.py
 ```

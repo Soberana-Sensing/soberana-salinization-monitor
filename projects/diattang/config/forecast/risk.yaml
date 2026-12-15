@@ -34,12 +34,13 @@ model:
   transform: logit
   min_observations: 36
   # Pooled-likelihood tuning on 2016-01-01 to 2023-12-01 (see
-  # data/interim/forecast/kalman_tuning.json) beat defaults on Kalman MAE but
-  # did not beat climatology in the 2024-01-01 to 2025-12-01 backtest, so
-  # defaults are retained.
-  level_variance: 0.02
-  trend_variance: 0.001
-  seasonal_variance: 0.01
+  # data/interim/forecast/kalman_tuning.json): tuned Kalman beats the old
+  # defaults significantly in the 2024-01-01 to 2025-12-01 backtest but ties
+  # climatology, so tuned values ship for the Kalman variant while the
+  # selected forecast remains climatology.
+  level_variance: 0.008278975027041802
+  trend_variance: 6.14421235332821e-06
+  seasonal_variance: 0.0005843344740129396
   observation_variance: 0.25
 
 # From rolling-origin backtest (targets 2024-01-01 to 2025-12-01): same-month

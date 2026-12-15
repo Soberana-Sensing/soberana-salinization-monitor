@@ -5,7 +5,8 @@ Sentinel-2 monthly indices cover 2016-01-01 to 2025-12-01. The risk score
 averages direction-adjusted CRSI (inverted), SI3, BSI, and NDMI (inverted) with
 fixed 2nd–98th percentile scaling over that window. `risk_forecast` holds the
 selected method from `config/forecast/risk.yaml`; direct Kalman, persistence,
-and climatology variants carry suffixes. HAND is a separate static layer from
+and climatology variants carry suffixes, with `risk_climatology_variance` for
+climatology spread. HAND is a separate static layer from
 the DeltaDTM product published in 2024, with no single acquisition date
 published, and is not part of the dynamic score.
 

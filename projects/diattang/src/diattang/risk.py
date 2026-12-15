@@ -96,6 +96,41 @@ def monthly_risk(
     return result
 
 
+def same_month_climatology(
+    risk: xr.DataArray, target_month: int, *, min_years: int = 3
+) -> tuple[xr.DataArray, xr.DataArray]:
+    """Per-pixel median and variance of one calendar month over prior years.
+
+    ``risk`` must end before the target month (callers slice history), so only
+    prior years contribute. Both outputs are blank where fewer than
+    ``min_years`` finite values exist.
+    """
+    time_dim = next((name for name in ("t", "time") if name in risk.dims), None)
+    if time_dim is None:
+        raise ValueError("risk series needs a time dimension")
+    if not 1 <= target_month <= 12:
+        raise ValueError("target_month must be between 1 and 12")
+    times = np.asarray(risk[time_dim].values).astype("datetime64[M]")
+    months = times.astype(int) % 12 + 1
+    selected = risk.isel({time_dim: np.flatnonzero(months == target_month)})
+    values = np.asarray(selected.values, dtype=float)
+    counts = np.isfinite(values).sum(axis=0)
+    with np.errstate(invalid="ignore"):
+        median = np.nanmedian(values, axis=0)
+        variance = np.nanvar(values, axis=0, ddof=1)
+    template = risk.isel({time_dim: -1}, drop=True)
+    median_da = template.copy(data=np.where(counts >= min_years, median, np.nan))
+    variance_da = template.copy(data=np.where(counts >= min_years, variance, np.nan))
+    median_da.attrs["description"] = (
+        f"Median of calendar month {target_month} over prior years in the series."
+    )
+    variance_da.attrs["description"] = (
+        f"Variance of calendar month {target_month} over prior years in the series; "
+        "climatology predictive spread proxy."
+    )
+    return median_da, variance_da
+
+
 def comparison_metrics(forecast: np.ndarray, observed: np.ndarray) -> dict:
     """Error metrics of a forecast array against observations on shared finite pixels."""
     forecast = np.asarray(forecast, dtype=float)

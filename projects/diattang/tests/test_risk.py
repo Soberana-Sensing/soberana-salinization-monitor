@@ -8,6 +8,7 @@ from diattang.risk import (
     fixed_bounds,
     monthly_risk,
     precipitation_seasons,
+    same_month_climatology,
     seasonal_risk_features,
 )
 
@@ -77,6 +78,14 @@ def test_comparison_metrics_use_shared_finite_pixels():
     assert metrics["mae"] == pytest.approx(0.05)
     assert metrics["rmse"] == pytest.approx(0.07071067811865474)
     assert metrics["bias"] == pytest.approx(0.05)
+
+
+def test_same_month_climatology_median_and_variance():
+    values = np.array([0.0] + [9.0] * 11 + [2.0] + [9.0] * 11 + [4.0] + [9.0] * 11)
+    median, variance = same_month_climatology(_monthly_series(values), 1)
+
+    assert median.values[0, 0] == pytest.approx(2.0)
+    assert variance.values[0, 0] == pytest.approx(4.0)
 
 
 def test_precipitation_seasons_find_wettest_contiguous_window():
