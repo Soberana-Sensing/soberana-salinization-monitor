@@ -27,7 +27,7 @@ builder.
 
 ## Forecast methods
 
-Three one-step forecasts are produced for the month after the last input month:
+Four one-step forecasts are produced for the month after the last input month:
 
 - **Direct Kalman**: per-pixel local linear trend plus annual harmonic filter on
   `logit(risk)`, observations through month `t` only. The filter also returns
@@ -37,6 +37,10 @@ Three one-step forecasts are produced for the month after the last input month:
   month. Smoothing remains valid only for retrospective feature extraction.
 - **Persistence**: last observed risk value carried forward.
 - **Climatology**: median risk for the target calendar month over prior years.
+- **Anomaly AR(1)** (selected): climatology median plus pooled AR(1)
+  persistence of the final anomaly from that climatology, clipped to [0, 1].
+  AR coefficients are pooled per HAND quintile from the full history
+  (`anomaly` config section; global fallback where HAND is missing).
 
 `risk_forecast` holds the selected method named in
 `config/forecast/risk.yaml`. The other methods remain in the file with explicit
@@ -60,8 +64,11 @@ formula.
 Scores above are for the current three-component score (BSI removed).
 Direct Kalman is point-ahead of climatology by `0.0004` MAE here, but the
 paired month-bootstrap CI on the leakage-safe tuning protocol crosses zero
-(see tuning section), so the selected forecast stays climatology. Kalman
-skill versus persistence is 27.1%. Climatology uncertainty ships as
+(see tuning section). The stratum-method experiment at the same stride-5
+sampling (training-window bounds) gives anomaly AR(1) MAE `0.0419` versus
+climatology `0.0472`, with paired CI entirely negative overall and in every
+HAND quintile. Selected forecast is therefore anomaly AR(1). Kalman skill
+versus persistence is 27.1%. Climatology uncertainty ships as
 `risk_climatology_variance` (variance of prior same-month values): nominal
 80%/95% intervals covered 71.2%/87.5% of backtest targets, so climatology
 intervals undercover. Kalman intervals covered 86.4%/93.9%. Variances are
@@ -166,6 +173,13 @@ under-modelled, while stable strongly-seasonal pixels are over-smoothed.
 Candidate next step is stratum-specific variance tuning, gated by the same
 rolling-origin backtest.
 
+Anomaly residuals look whiter than Kalman innovations. On the full monthly
+series 2016-01-01 to 2025-12-01, pooled AR(1) coefficient for climatology
+anomalies is `0.421`. Residual lag-1 autocorrelation falls from `0.416`
+(raw anomalies) to `-0.025` after AR(1) removal. Kalman innovation maps
+above still show the one-harmonic filter leftover structure; the anomaly
+method sidesteps most of it by construction.
+
 ## Stratum-wise method comparison
 
 Sampled backtest (stride 15, training-window bounds, targets
@@ -186,10 +200,12 @@ wins the two lowest bins by point MAE; anomaly wins the top three. Anomaly
 beats climatology with CI entirely negative in every quintile; two-harmonic
 does so in bins 0–3, marginal in bin 4.
 
-Candidate next step, not yet shipped: confirm anomaly AR(1) at stride 5 on the
-production protocol, then add it as a selectable method in Toolkit
-`forecast.run` with per-stratum AR coefficients from config. Selected method
-stays climatology until that confirmation.
+Confirmed at stride 5 (training-window bounds, record in
+`data/interim/forecast/stratum_methods_stride5.json`): anomaly AR(1) MAE
+`0.0419` versus climatology `0.0472`, paired CI entirely negative overall
+(-0.0072 to -0.0026) and in every HAND quintile, best point MAE in all five
+quintiles. It ships as selected method `anomaly_ar1` in Toolkit
+`forecast.run` with per-HAND-quintile AR coefficients from config.
 
 ## January 2026 observed check
 
@@ -205,7 +221,8 @@ Single-month comparison over 108,678 shared pixels, forecast minus observed:
 
 | Forecast | MAE | RMSE | Bias |
 |---|---:|---:|---:|
-| Climatology (selected) | 0.0437 | 0.0561 | +0.0205 |
+| Anomaly AR(1) (selected) | 0.0281 | 0.0445 | +0.0062 |
+| Climatology | 0.0437 | 0.0561 | +0.0205 |
 | Direct Kalman (configured) | 0.0348 | 0.0600 | -0.0143 |
 | Persistence | 0.0809 | 0.1010 | -0.0707 |
 
