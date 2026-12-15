@@ -1,0 +1,39 @@
+# Core
+numpy
+pandas
+pyyaml
+requests
+
+# Geospatial
+geopandas
+shapely
+pyproj
+rasterio
+rioxarray
+xarray
+h5netcdf
+h5py
+scipy
+scikit-learn
+statsmodels
+pydeck
+openeo
+
+# Discovery and fetch
+pystac-client
+planetary-computer
+remotezip
+
+# Dashboard
+streamlit
+
+# Notebooks
+jupyterlab
+ipywidgets
+matplotlib
+dask
+plotly
+
+# Tests
+pytest
+ruff

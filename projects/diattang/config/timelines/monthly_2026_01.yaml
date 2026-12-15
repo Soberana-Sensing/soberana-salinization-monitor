@@ -1,0 +1,5 @@
+# Validation month only: January 2026 observed Sentinel-2 composite.
+name: monthly_2026_01
+period: month
+start: 2026-01-01
+end: 2026-01-31
