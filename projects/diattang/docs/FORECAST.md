@@ -12,8 +12,10 @@ For each month, the risk score combines current-month Sentinel-2 indices from
 
 - CRSI inverted: low CRSI means higher risk.
 - SI3 direct: high SI3 means higher risk.
-- BSI direct: high BSI means higher risk.
 - NDMI inverted: low NDMI means higher risk.
+
+BSI was removed from the score: SI3 alone carries the bare-salt signal here,
+and dropping BSI avoids double-counting bare-soil brightness.
 
 Each index is scaled with fixed scene-wide bounds (2nd and 98th percentiles over
 2016-01-01 to 2025-12-01), clipped to [0, 1], direction-adjusted, and averaged
@@ -50,21 +52,20 @@ formula.
 
 | Method | MAE | RMSE | Bias |
 |---|---:|---:|---:|
-| Persistence | 0.0715 | 0.1006 | -0.0062 |
-| Direct Kalman on risk | 0.0545 | 0.0744 | -0.0026 |
-| Indirect index Kalman, then formula | 0.0536 | 0.0731 | -0.0014 |
-| Same-month climatology | 0.0480 | 0.0688 | +0.0109 |
+| Persistence | 0.0633 | 0.0890 | -0.0039 |
+| Direct Kalman on risk | 0.0462 | 0.0654 | -0.0011 |
+| Indirect index Kalman, then formula | 0.0471 | 0.0652 | +0.0016 |
+| Same-month climatology | 0.0466 | 0.0672 | +0.0039 |
 
-Direct Kalman improves MAE by 23.7% over persistence, but same-month
-climatology is better still (32.8% improvement). The seasonal cycle dominates
-this monthly score, and level/trend filtering adds little beyond it. Selected
-forecast is therefore climatology. With tuned Kalman variances (see tuning
-section), direct Kalman MAE on the same stride-5 protocol is `0.0502`, still
-behind climatology `0.0480`. Climatology uncertainty now ships as
+Scores above are for the current three-component score (BSI removed).
+Direct Kalman is point-ahead of climatology by `0.0004` MAE here, but the
+paired month-bootstrap CI on the leakage-safe tuning protocol crosses zero
+(see tuning section), so the selected forecast stays climatology. Kalman
+skill versus persistence is 27.1%. Climatology uncertainty ships as
 `risk_climatology_variance` (variance of prior same-month values): nominal
-80%/95% intervals covered 72.3%/88.3% of backtest targets, so climatology
-intervals undercover. Tuned Kalman intervals covered 87.6%/94.8%. Variances
-are usable diagnostics, not calibrated probabilities.
+80%/95% intervals covered 71.2%/87.5% of backtest targets, so climatology
+intervals undercover. Kalman intervals covered 86.4%/93.9%. Variances are
+usable diagnostics, not calibrated probabilities.
 
 These scores measure forecasting of the proxy score. They do not validate
 salinity prediction. No independent EC/ECe samples were available for Diattang
@@ -97,34 +98,32 @@ only, with scaling bounds and standardisation from that window. Scoring used
 2024-01-01 to 2025-12-01 targets with standardisation recomputed at each
 origin. Full record: `data/interim/forecast/kalman_tuning.json`.
 
-Fitted values: `q_level = 0.00828`, `q_trend = 0.0000061` (at the lower bound),
-`q_seas = 0.000584`, versus defaults `0.02`, `0.001`, `0.01`. Trend random walk
-and seasonal drift are both near zero; the level does the moving.
+Fitted values on the current three-component series: `q_level = 0.0256`,
+`q_trend = 0.0000061` (at the lower bound), `q_seas = 0.000647`, versus
+configured `0.00828`, `0.0000061`, `0.000584`. Trend random walk and seasonal
+drift are both near zero; the level does the moving.
 
-Backtest MAE on the sampled pixels: tuned Kalman `0.0506`, default Kalman
-`0.0552`, climatology `0.0490`, persistence `0.0717`. Tuned beats default
-(month-block bootstrap 95% CI for the difference: -0.0088 to -0.0015), but does
-not beat climatology (CI: -0.0035 to +0.0068, crosses zero). Tuned values
-therefore ship for the retained Kalman variant and filter diagnostics, while
-the selected forecast stays climatology. Innovation variance under tuned
-parameters is `0.98` with lag-1 autocorrelation `0.19`. P0 sensitivity is
-negligible after 120 months: scaling P0 by 0.1 or 10 changes the December 2025
-forecast by at most `0.004` risk units on sampled pixels.
+Backtest MAE on the sampled pixels: tuned Kalman `0.0468`, configured Kalman
+`0.0471`, climatology `0.0484`, persistence `0.0640`. Tuned versus configured
+CI crosses zero (-0.0015 to +0.0012) and tuned versus climatology CI crosses
+zero (-0.0056 to +0.0025), so configured variances and climatology selection
+stay. Innovation variance under tuned parameters is `1.07` with lag-1
+autocorrelation `0.13`. P0 sensitivity is negligible after 120 months: scaling
+P0 by 0.1 or 10 changes the December 2025 forecast by at most `0.006` risk
+units on sampled pixels. Earlier four-component fit is superseded.
 
-Baseline MAEs differ from the first backtest (`0.0480`/`0.0715`) for two
-reasons, decomposed experimentally: pixel sample (stride 5 to 15) moves
-climatology `0.0480 → 0.0485` and persistence `0.0715 → 0.0712`; training-only
-bounds (full-series to 2016-2023 bounds) then move climatology `0.0485 → 0.0490`
-and persistence `0.0712 → 0.0717`. Climatology used prior years only in both
-protocols. Gate comparisons use the tuning protocol numbers.
+Baseline MAE differences between protocols decompose into pixel sample and
+bounds effects of about `0.0005` each (measured on the earlier
+four-component series); climatology used prior years only in both protocols.
+Gate comparisons use the tuning protocol numbers.
 
-Variant experiment (same sampled
+Variant experiment on the superseded four-component series (same sampled
 backtest): trendless one-harmonic MAE `0.0500`, statistically tied with tuned
 trend model `0.0506`, so the trend state is removable. Two-harmonic trend
 model MAE `0.0441` beats climatology on sampled pixels (bootstrap CI
--0.0084 to -0.0017) with lag-1 autocorrelation `0.16` versus `0.19`. It is a
-candidate for fuller-sample confirmation and production generalisation, not
-yet shipped.
+-0.0084 to -0.0017) with lag-1 autocorrelation `0.16` versus `0.19`. Candidate
+for fuller-sample confirmation on the current series before any production
+switch; not shipped.
 
 When EC samples exist (earliest campaigns envisaged before and after the 2027
 wet season), use them to calibrate the risk-to-salinity mapping: component
@@ -145,13 +144,38 @@ Single-month comparison over 108,678 shared pixels, forecast minus observed:
 
 | Forecast | MAE | RMSE | Bias |
 |---|---:|---:|---:|
-| Climatology (selected) | 0.0437 | 0.0580 | +0.0143 |
-| Direct Kalman (tuned) | 0.0398 | 0.0668 | -0.0265 |
-| Persistence | 0.0957 | 0.1137 | -0.0866 |
+| Climatology (selected) | 0.0437 | 0.0561 | +0.0205 |
+| Direct Kalman (configured) | 0.0348 | 0.0600 | -0.0143 |
+| Persistence | 0.0809 | 0.1010 | -0.0707 |
 
 One month is a sanity check, not model selection: the 24-target backtest above
 still governs the selected method. Persistence fails here because risk rose
 sharply from December 2025 into January 2026.
+
+## Rerun after changing the risk definition
+
+Edit `config/forecast/risk.yaml` first: `inputs`, `risk.components`,
+`risk.weights` (must sum to 1), percentiles, `model` variances. Then rerun in
+this order, all from `projects/diattang`:
+
+1. `forecast.tune` — refits variances on the training window defined in
+   `tuning.train_end` and gates against configured variances and climatology
+   on the following validation months. Ship new variances in config only if
+   the tuned-minus-configured bootstrap CI is entirely negative. Switch
+   `selected_forecast` to `kalman` only if tuned-minus-climatology CI is also
+   entirely negative.
+2. `forecast.backtest_run` — production-protocol scores with final config.
+3. `forecast.steps` — regenerates monthly risk score, diagnostics (uses
+   config variances), and seasonal features.
+4. `forecast.run` — regenerates forecast product for the month after the
+   last input month.
+5. `forecast.observed` — rebuilds the observed validation-month risk map and
+   forecast comparison metrics.
+
+Steps 3–5 use final config variances. Do not evaluate tuned variances on
+months already used for fitting. EC samples, when available, calibrate the
+risk-to-salinity mapping (weights, HAND weight, thresholds), not filter
+variances.
 
 ## Run
 

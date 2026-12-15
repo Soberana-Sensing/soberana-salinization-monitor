@@ -12,19 +12,15 @@ inputs:
     path: data/derived/s2_l2a_monthly/SI3.nc
     variable: SI3
     source_window: monthly, 2016-01-01 to 2025-12-01
-  BSI:
-    path: data/derived/s2_l2a_monthly/BSI.nc
-    variable: BSI
-    source_window: monthly, 2016-01-01 to 2025-12-01
   NDMI:
     path: data/derived/s2_l2a_monthly/NDMI.nc
     variable: NDMI
     source_window: monthly, 2016-01-01 to 2025-12-01
 
 risk:
-  # High CRSI/NDMI = low risk (-1); high SI3/BSI = high risk (+1). Equal weights.
-  components: {CRSI: -1, SI3: 1, BSI: 1, NDMI: -1}
-  weights: {CRSI: 0.25, SI3: 0.25, BSI: 0.25, NDMI: 0.25}
+  # High CRSI/NDMI = low risk (-1); high SI3 = high risk (+1). Equal weights.
+  components: {CRSI: -1, SI3: 1, NDMI: -1}
+  weights: {CRSI: 0.3333333333333333, SI3: 0.3333333333333333, NDMI: 0.3333333333333333}
   lower_percentile: 2.0
   upper_percentile: 98.0
   require_all_components: true
@@ -38,7 +34,8 @@ model:
   # data/interim/forecast/kalman_tuning.json): tuned Kalman beats the old
   # defaults significantly in the 2024-01-01 to 2025-12-01 backtest but ties
   # climatology, so tuned values ship for the Kalman variant while the
-  # selected forecast remains climatology.
+  # selected forecast remains climatology. Retuned after BSI removal:
+  # new fit ties these values (bootstrap CI crosses zero), retained.
   level_variance: 0.008278975027041802
   trend_variance: 6.14421235332821e-06
   seasonal_variance: 0.0005843344740129396
