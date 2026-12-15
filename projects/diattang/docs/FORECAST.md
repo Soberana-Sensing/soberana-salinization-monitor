@@ -82,6 +82,33 @@ visible with the browser date slider or as a static layer:
 - `risk_forecast/forecast.nc`: one-step forecast variants and variances,
   target month after the final input month.
 
+## Kalman variance tuning attempt
+
+Pooled-likelihood fit of Q (`q_level`, `q_trend`, `q_seas`) with observation
+variance fixed at `R = 0.25`, using a custom statsmodels model matching the
+production filter. Fit used 504 sampled pixels over 2016-01-01 to 2023-12-01
+only, with scaling bounds and standardisation from that window. Scoring used
+2024-01-01 to 2025-12-01 targets with standardisation recomputed at each
+origin. Full record: `data/interim/forecast/kalman_tuning.json`.
+
+Fitted values: `q_level = 0.00828`, `q_trend = 0.0000061` (at the lower bound),
+`q_seas = 0.000584`, versus defaults `0.02`, `0.001`, `0.01`. Trend random walk
+and seasonal drift are both near zero; the level does the moving.
+
+Backtest MAE on the sampled pixels: tuned Kalman `0.0506`, default Kalman
+`0.0552`, climatology `0.0490`, persistence `0.0717`. Tuned beats default
+(month-block bootstrap 95% CI for the difference: -0.0088 to -0.0015), but does
+not beat climatology (CI: -0.0035 to +0.0068, crosses zero). Gate failed, so
+defaults and climatology selection stay. Innovation variance under tuned
+parameters is `0.98` with lag-1 autocorrelation `0.19`. P0 sensitivity is
+negligible after 120 months: scaling P0 by 0.1 or 10 changes the December 2025
+forecast by at most `0.004` risk units on sampled pixels.
+
+When EC samples exist (earliest campaigns envisaged before and after the 2027
+wet season), use them to calibrate the risk-to-salinity mapping: component
+weights, HAND weight, thresholds, with spatial block hold-out. Filter variances
+stay tuned on the satellite series.
+
 ## January 2026 observed check
 
 The Sentinel-2 pipeline was rerun for 2026-01-01 to 2026-01-31 with identical

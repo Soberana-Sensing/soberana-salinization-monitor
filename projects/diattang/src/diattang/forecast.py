@@ -72,6 +72,7 @@ def _run_filter(
     trend_variance: float,
     seasonal_variance: float,
     observation_variance: float,
+    initial_covariance: np.ndarray | None = None,
 ):
     angle = 2.0 * np.pi / 12.0
     transition = np.array(
@@ -85,7 +86,8 @@ def _run_filter(
     process = np.diag(
         [level_variance, trend_variance, seasonal_variance, seasonal_variance]
     )
-    initial_covariance = np.diag([observation_variance, 0.1, 1.0, 1.0])
+    if initial_covariance is None:
+        initial_covariance = np.diag([observation_variance, 0.1, 1.0, 1.0])
 
     steps, pixel_count = standardized.shape
     state = np.zeros((pixel_count, 4), dtype=np.float64)
@@ -152,6 +154,7 @@ def kalman_forecast(
     trend_variance: float = 0.001,
     seasonal_variance: float = 0.01,
     observation_variance: float = 0.25,
+    p0_scale: float = 1.0,
 ) -> xr.Dataset:
     """Forecast one monthly step from observations available through the final month.
 
@@ -161,6 +164,8 @@ def kalman_forecast(
     """
     if min_observations < 2:
         raise ValueError("min_observations must be at least 2")
+    if not np.isfinite(p0_scale) or p0_scale <= 0:
+        raise ValueError("p0_scale must be finite and positive")
     _validate_variances(
         (level_variance, trend_variance, seasonal_variance, observation_variance)
     )
@@ -177,6 +182,7 @@ def kalman_forecast(
         trend_variance=trend_variance,
         seasonal_variance=seasonal_variance,
         observation_variance=observation_variance,
+        initial_covariance=np.diag([observation_variance, 0.1, 1.0, 1.0]) * p0_scale,
     )
     state = run["state"]
     covariance = run["covariance"]
@@ -299,6 +305,7 @@ def kalman_forecast(
             "forecast_origin": str(times[-1]),
             "forecast_month": str(target_month),
             "min_observations": min_observations,
+            "p0_scale": p0_scale,
             "annual_harmonics": 1,
             "transform": transform,
             "state_features_use_filtered_state": 1,
