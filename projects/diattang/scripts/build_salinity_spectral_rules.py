@@ -4,19 +4,17 @@ Usage: python scripts/build_salinity_spectral_rules.py
 """
 
 import argparse
-import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-import numpy as np
 import rioxarray  # noqa: F401
 import xarray as xr
-
 from soberana_toolkit.classification.spectral_rules import (
     REFERENCE,
     abdikerimova2026_spectral_classes,
 )
 from soberana_toolkit.grid import load_grid
+from soberana_toolkit.products import check_grid, write_product
 
 INDEX_NAMES = ("NDVI", "BSI", "NDMI")
 
@@ -34,16 +32,7 @@ def build(derived: Path, output: Path, *, grid_name: str, aoi: Path) -> Path:
 
     grid = load_grid(grid_name, directory=Path("config/grids"))
     crs = arrays["NDVI"].rio.crs
-    if crs is None:
-        raise ValueError(f"{source_paths['NDVI']}: no CRS")
-    if crs.to_string() != grid.crs_label:
-        raise ValueError(f"input CRS {crs.to_string()} does not match grid {grid.crs_label}")
-    x = arrays["NDVI"]["x"].values
-    y = arrays["NDVI"]["y"].values
-    if not np.allclose(np.abs(np.diff(x)), grid.resolution) or not np.allclose(
-        np.abs(np.diff(y)), grid.resolution
-    ):
-        raise ValueError(f"input pixel size does not match {grid.name} ({grid.resolution:g} m)")
+    check_grid(arrays["NDVI"], grid, source_paths["NDVI"])
 
     classes = abdikerimova2026_spectral_classes(
         arrays["NDVI"], arrays["BSI"], arrays["NDMI"]
@@ -72,21 +61,8 @@ def build(derived: Path, output: Path, *, grid_name: str, aoi: Path) -> Path:
                 "Deterministic NORMA, SALINE and SAND proxy classes from monthly NDVI, BSI and "
                 "NDMI. Code 0 is nodata or no rule matched. Not calibrated to soil EC/ECe."
             ),
-            "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "generated_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         }
-    )
-
-    output.parent.mkdir(parents=True, exist_ok=True)
-    product.to_netcdf(
-        output,
-        encoding={
-            "class": {
-                "zlib": True,
-                "complevel": 4,
-                "dtype": "int16",
-                "grid_mapping": "crs",
-            }
-        },
     )
 
     metadata = {
@@ -107,13 +83,22 @@ def build(derived: Path, output: Path, *, grid_name: str, aoi: Path) -> Path:
         "unclassified_code": 0,
         "training": "none; deterministic pixel-wise thresholds",
         "validation": "not independently validated; proxy class, not measured EC/ECe",
-        "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generated_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "outputs": [str(output)],
     }
-    (output.parent / "run_metadata.json").write_text(
-        json.dumps(metadata, indent=2, ensure_ascii=False) + "\n"
+    return write_product(
+        product,
+        output,
+        metadata,
+        encoding={
+            "class": {
+                "zlib": True,
+                "complevel": 4,
+                "dtype": "int16",
+                "grid_mapping": "crs",
+            }
+        },
     )
-    return output
 
 
 def main(argv: list[str] | None = None) -> None:

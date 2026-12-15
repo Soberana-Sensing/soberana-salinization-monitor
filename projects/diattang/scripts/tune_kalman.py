@@ -15,64 +15,19 @@ import numpy as np
 import rioxarray  # noqa: F401
 import yaml
 from forecast_risk import _climatology_forecast, _load_series
+from soberana_toolkit.forecast.backtest import (
+    bootstrap_month_diff,
+    innovation_stats,
+    metric_sums,
+    p0_sensitivity,
+    summarise_metrics,
+)
 from soberana_toolkit.forecast.filter import kalman_forecast
 from soberana_toolkit.forecast.tuning import fit_pooled
 
 from diattang.risk import fixed_bounds, monthly_risk
 
 DEFAULT_Q = {"q_level": 0.02, "q_trend": 0.001, "q_seas": 0.01, "r": 0.25}
-
-
-def _metrics_sums(prediction, actual, valid):
-    if not valid.any():
-        return {
-            "pixels": 0,
-            "absolute_error_sum": 0.0,
-            "squared_error_sum": 0.0,
-            "error_sum": 0.0,
-        }
-    error = prediction[valid] - actual[valid]
-    return {
-        "pixels": int(valid.sum()),
-        "absolute_error_sum": float(np.abs(error).sum()),
-        "squared_error_sum": float((error**2).sum()),
-        "error_sum": float(error.sum()),
-    }
-
-
-def _summary(origins, method):
-    rows = [item[method] for item in origins if item[method]["pixels"]]
-    pixels = sum(row["pixels"] for row in rows)
-    if not pixels:
-        return {"pixel_months": 0, "mae": None, "rmse": None, "bias": None}
-    return {
-        "pixel_months": pixels,
-        "mae": sum(row["absolute_error_sum"] for row in rows) / pixels,
-        "rmse": float(np.sqrt(sum(row["squared_error_sum"] for row in rows) / pixels)),
-        "bias": sum(row["error_sum"] for row in rows) / pixels,
-    }
-
-
-def _bootstrap_ci(monthly_mae_a: np.ndarray, monthly_mae_b: np.ndarray) -> dict:
-    valid = np.isfinite(monthly_mae_a) & np.isfinite(monthly_mae_b)
-    diffs = monthly_mae_a[valid] - monthly_mae_b[valid]
-    if diffs.size == 0:
-        return {
-            "mean_diff": None,
-            "ci_low": None,
-            "ci_high": None,
-            "prob_diff_nonnegative": None,
-        }
-    rng = np.random.default_rng(42)
-    reps = np.array(
-        [rng.choice(diffs, size=diffs.size, replace=True).mean() for _ in range(2000)]
-    )
-    return {
-        "mean_diff": float(diffs.mean()),
-        "ci_low": float(np.percentile(reps, 2.5)),
-        "ci_high": float(np.percentile(reps, 97.5)),
-        "prob_diff_nonnegative": float((reps >= 0).mean()),
-    }
 
 
 def run(
@@ -169,7 +124,7 @@ def run(
             "pixels": int(valid.sum()),
         }
         for method, prediction in predictions.items():
-            entry[method] = _metrics_sums(prediction, actual, valid)
+            entry[method] = metric_sums(prediction, actual, valid)
             monthly_mae[method].append(
                 entry[method]["absolute_error_sum"] / entry[method]["pixels"]
                 if entry[method]["pixels"]
@@ -182,31 +137,14 @@ def run(
         z_series[row, flat_valid] = z_values.astype(np.float32)
         origins.append(entry)
 
-    summary = {method: _summary(origins, method) for method in monthly_mae}
-    pairs = [
-        (z_series[i, j], z_series[i + 1, j])
-        for i in range(z_series.shape[0] - 1)
-        for j in range(z_series.shape[1])
-        if np.isfinite(z_series[i, j]) and np.isfinite(z_series[i + 1, j])
-    ]
-    if pairs:
-        first = np.array([p[0] for p in pairs], dtype=float)
-        second = np.array([p[1] for p in pairs], dtype=float)
-        lag1 = float(np.corrcoef(first, second)[0, 1])
-    else:
-        lag1 = None
-    finite_z = z_series[np.isfinite(z_series)]
-    innovation = {
-        "variance": float(np.var(finite_z, ddof=1)) if finite_z.size > 1 else None,
-        "lag1_autocorrelation": lag1,
-        "count": int(finite_z.size),
-    }
+    summary = {method: summarise_metrics(origins, method) for method in monthly_mae}
+    innovation = innovation_stats(z_series)
 
     bootstrap = {
-        "tuned_minus_climatology": _bootstrap_ci(
+        "tuned_minus_climatology": bootstrap_month_diff(
             np.array(monthly_mae["tuned"]), np.array(monthly_mae["climatology"])
         ),
-        "tuned_minus_default": _bootstrap_ci(
+        "tuned_minus_default": bootstrap_month_diff(
             np.array(monthly_mae["tuned"]), np.array(monthly_mae["default"])
         ),
     }
@@ -218,22 +156,11 @@ def run(
         and bootstrap["tuned_minus_climatology"]["ci_high"] < 0
     )
 
-    p0_forecasts = {}
-    for scale in (0.1, 1.0, 10.0):
+    def forecast_at_scale(scale: float) -> np.ndarray:
         ds = kalman_forecast(risk, transform="logit", p0_scale=scale, **tuned)
-        p0_forecasts[scale] = np.asarray(ds["forecast"].isel(t=0).values, dtype=float)
-    p0_sensitivity = {}
-    for scale in (0.1, 10.0):
-        change = p0_forecasts[scale] - p0_forecasts[1.0]
-        finite = np.isfinite(change)
-        p0_sensitivity[f"scale_{scale}"] = {
-            "max_abs_change": float(np.nanmax(np.abs(change[finite])))
-            if finite.any()
-            else None,
-            "rms_change": float(np.sqrt(np.mean(change[finite] ** 2)))
-            if finite.any()
-            else None,
-        }
+        return np.asarray(ds["forecast"].isel(t=0).values, dtype=float)
+
+    p0_sensitivity_result = p0_sensitivity(forecast_at_scale)
 
     payload = {
         "fit": fit,
@@ -251,7 +178,7 @@ def run(
         "monthly_mae": {k: [float(v) for v in vals] for k, vals in monthly_mae.items()},
         "bootstrap": bootstrap,
         "innovation_calibration_tuned": innovation,
-        "p0_sensitivity": p0_sensitivity,
+        "p0_sensitivity": p0_sensitivity_result,
         "gate_passes": bool(gate_passes),
         "recommendation": (
             "ship_tuned_refit_full" if gate_passes else "keep_defaults_and_climatology"

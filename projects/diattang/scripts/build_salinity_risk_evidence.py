@@ -4,17 +4,16 @@ Usage: python scripts/build_salinity_risk_evidence.py
 """
 
 import argparse
-import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
 import rioxarray  # noqa: F401
 import xarray as xr
-
 from soberana_toolkit.classification.features import WindowSpec, trailing_features
 from soberana_toolkit.classification.temporal import trailing_class_frequency
 from soberana_toolkit.grid import load_grid
+from soberana_toolkit.products import check_grid, write_product
 
 WINDOW_MONTHS = 24
 MIN_VALID_MONTHS = 18
@@ -67,13 +66,12 @@ def build(derived: Path, output: Path, *, grid_name: str = "utm28_30m") -> Path:
 
     grid = load_grid(grid_name, directory=Path("config/grids"))
     crs = crsi.rio.crs
-    if crs is None or crs.to_string() != grid.crs_label:
-        raise ValueError(f"{crsi_path}: CRS does not match {grid.name}")
+    check_grid(crsi, grid, str(crsi_path))
     if not np.array_equal(saline_frequency["t"].values, crsi_mean["t"].values):
         raise ValueError("rule-frequency and CRSI feature months do not match")
-    if not np.array_equal(saline_frequency["x"].values, crsi_mean["x"].values) or not np.array_equal(
-        saline_frequency["y"].values, crsi_mean["y"].values
-    ):
+    if not np.array_equal(
+        saline_frequency["x"].values, crsi_mean["x"].values
+    ) or not np.array_equal(saline_frequency["y"].values, crsi_mean["y"].values):
         raise ValueError("rule-frequency and CRSI feature grids do not match")
 
     times = saline_frequency["t"].values.astype("datetime64[D]")
@@ -114,7 +112,7 @@ def build(derived: Path, output: Path, *, grid_name: str = "utm28_30m") -> Path:
             "source_window": window,
             "window_months": WINDOW_MONTHS,
             "min_valid_months": MIN_VALID_MONTHS,
-            "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "generated_utc": datetime.now(UTC).isoformat(timespec="seconds"),
             "usage": "analysis",
             "description": (
                 "Time-resolved threshold-rule recurrence and CRSI summaries. Components are "
@@ -123,19 +121,6 @@ def build(derived: Path, output: Path, *, grid_name: str = "utm28_30m") -> Path:
         },
     ).rio.write_crs(crs, grid_mapping_name="crs")
 
-    output.parent.mkdir(parents=True, exist_ok=True)
-    product.to_netcdf(
-        output,
-        encoding={
-            name: {
-                "zlib": True,
-                "complevel": 4,
-                "dtype": "float32",
-                "grid_mapping": "crs",
-            }
-            for name in product.data_vars
-        },
-    )
     metadata = {
         "name": "salinity_temporal_evidence",
         "grid": grid.name,
@@ -148,20 +133,36 @@ def build(derived: Path, output: Path, *, grid_name: str = "utm28_30m") -> Path:
         "inputs": {
             str(class_path): "salinity proxy classes, 2016-01 to 2025-12",
             str(crsi_path): "monthly CRSI, 2016-01 to 2025-12",
-            str(derived / "s2_l2a_monthly/NDVI.nc"): "monthly NDVI validity mask, 2016-01 to 2025-12",
-            str(derived / "s2_l2a_monthly/BSI.nc"): "monthly BSI validity mask, 2016-01 to 2025-12",
-            str(derived / "s2_l2a_monthly/NDMI.nc"): "monthly NDMI validity mask, 2016-01 to 2025-12",
+            str(
+                derived / "s2_l2a_monthly/NDVI.nc"
+            ): "monthly NDVI validity mask, 2016-01 to 2025-12",
+            str(
+                derived / "s2_l2a_monthly/BSI.nc"
+            ): "monthly BSI validity mask, 2016-01 to 2025-12",
+            str(
+                derived / "s2_l2a_monthly/NDMI.nc"
+            ): "monthly NDMI validity mask, 2016-01 to 2025-12",
         },
         "window_months": WINDOW_MONTHS,
         "min_valid_months": MIN_VALID_MONTHS,
         "validation": "not calibrated; no independent EC/ECe labels for Diattang",
-        "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generated_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "outputs": [str(output)],
     }
-    (output.parent / "run_metadata.json").write_text(
-        json.dumps(metadata, indent=2, ensure_ascii=False) + "\n"
+    return write_product(
+        product,
+        output,
+        metadata,
+        encoding={
+            name: {
+                "zlib": True,
+                "complevel": 4,
+                "dtype": "float32",
+                "grid_mapping": "crs",
+            }
+            for name in product.data_vars
+        },
     )
-    return output
 
 
 def main(argv: list[str] | None = None) -> None:

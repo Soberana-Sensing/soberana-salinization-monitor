@@ -15,6 +15,11 @@ import numpy as np
 import rioxarray  # noqa: F401
 import yaml
 from forecast_risk import _load_series
+from soberana_toolkit.forecast.backtest import (
+    bootstrap_month_diff,
+    innovation_stats,
+    metric_sums,
+)
 from soberana_toolkit.forecast.filter import kalman_forecast
 from soberana_toolkit.forecast.tuning import fit_pooled_variant
 
@@ -45,32 +50,6 @@ def _generic_forecast(
         np.asarray(result["forecast"].isel(t=0).values, dtype=float),
         np.asarray(result["forecast_variance"].isel(t=0).values, dtype=float),
     )
-
-
-def _mae(prediction, actual, valid):
-    return (
-        float(np.abs(prediction[valid] - actual[valid]).mean())
-        if valid.any()
-        else np.nan
-    )
-
-
-def _bootstrap(monthly_a, monthly_b):
-    a = np.asarray(monthly_a, dtype=float)
-    b = np.asarray(monthly_b, dtype=float)
-    valid = np.isfinite(a) & np.isfinite(b)
-    diffs = a[valid] - b[valid]
-    if diffs.size == 0:
-        return {"mean_diff": None, "ci_low": None, "ci_high": None}
-    rng = np.random.default_rng(42)
-    reps = np.array(
-        [rng.choice(diffs, size=diffs.size, replace=True).mean() for _ in range(2000)]
-    )
-    return {
-        "mean_diff": float(diffs.mean()),
-        "ci_low": float(np.percentile(reps, 2.5)),
-        "ci_high": float(np.percentile(reps, 97.5)),
-    }
 
 
 def run(
@@ -194,7 +173,12 @@ def run(
             totals[name]["squared"] += float((error**2).sum())
             totals[name]["error"] += float(error.sum())
             totals[name]["pixels"] += int(valid.sum())
-            monthly_mae[name].append(_mae(prediction, actual, valid))
+            sums = metric_sums(prediction, actual, valid)
+            monthly_mae[name].append(
+                sums["absolute_error_sum"] / sums["pixels"]
+                if sums["pixels"]
+                else np.nan
+            )
         flat_valid = valid.ravel()
         for name, variance in variances.items():
             z_series[name][row, flat_valid] = (
@@ -213,25 +197,6 @@ def run(
             "bias": total["error"] / pixels_total if pixels_total else None,
         }
 
-    def innovation_stats(series):
-        finite = series[np.isfinite(series)]
-        pairs = [
-            (series[i, j], series[i + 1, j])
-            for i in range(series.shape[0] - 1)
-            for j in range(series.shape[1])
-            if np.isfinite(series[i, j]) and np.isfinite(series[i + 1, j])
-        ]
-        lag1 = None
-        if len(pairs) > 2:
-            a = np.array([p[0] for p in pairs], dtype=float)
-            b = np.array([p[1] for p in pairs], dtype=float)
-            lag1 = float(np.corrcoef(a, b)[0, 1])
-        return {
-            "variance": float(np.var(finite, ddof=1)) if finite.size > 1 else None,
-            "lag1_autocorrelation": lag1,
-            "count": int(finite.size),
-        }
-
     payload = {
         "bounds_from_training_window_only": True,
         "n_train": n_train,
@@ -244,7 +209,7 @@ def run(
         "summary": summary,
         "monthly_mae": monthly_mae,
         "bootstrap_vs_climatology": {
-            name: _bootstrap(monthly_mae[name], monthly_mae["climatology"])
+            name: bootstrap_month_diff(monthly_mae[name], monthly_mae["climatology"])
             for name in variants
         },
         "innovation": {name: innovation_stats(z_series[name]) for name in variants},
