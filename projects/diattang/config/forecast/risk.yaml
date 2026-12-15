@@ -43,10 +43,15 @@ model:
   harmonics: 1
   trend: true
 
-# From rolling-origin backtest (targets 2024-01-01 to 2025-12-01): same-month
-# climatology MAE 0.0480 beats direct Kalman 0.0545 and persistence 0.0715.
-# See data/interim/forecast/risk_backtest.json.
-selected_forecast: climatology
+# Stratum-method backtest (stride 5, targets 2024-01-01 to 2025-12-01):
+# climatology + AR(1) anomaly MAE 0.0419 beats climatology 0.0472 with paired
+# bootstrap CI entirely negative overall and in every HAND quintile.
+# See data/interim/forecast/stratum_methods_stride5.json.
+selected_forecast: anomaly_ar1
+
+anomaly:
+  stratum_variable: HAND
+  bins: 5
 
 precipitation:
   path: data/derived/chirps_monthly/precipitation.nc

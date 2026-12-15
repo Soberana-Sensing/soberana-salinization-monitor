@@ -39,8 +39,9 @@ score. Next month's score is forecast directly per pixel; HAND stays a separate
 static layer (DeltaDTM published 2024, no single acquisition date published).
 
 Rolling-origin backtest targets cover 2024-01-01 to 2025-12-01. MAE:
-persistence 0.0715, direct Kalman on risk 0.0545, indirect index forecasting
-0.0536, same-month climatology 0.0480. Selected forecast is climatology.
+persistence 0.0633, direct Kalman on risk 0.0462, indirect index forecasting
+0.0471, same-month climatology 0.0466, climatology plus AR(1) anomaly 0.0419.
+Selected forecast is anomaly AR(1).
 No independent EC/ECe labels exist for validating salinity prediction; scores
 measure proxy forecasting only. See `docs/FORECAST.md`.
 

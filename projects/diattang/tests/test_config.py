@@ -24,7 +24,16 @@ def test_forecast_model_and_tuning_sections_are_coherent():
     config = _config()
     model = config["model"]
 
-    assert config["selected_forecast"] in {"kalman", "persistence", "climatology"}
+    assert config["selected_forecast"] in {
+        "kalman",
+        "persistence",
+        "climatology",
+        "anomaly_ar1",
+    }
+    if config["selected_forecast"] == "anomaly_ar1":
+        assert config["anomaly"]["stratum_variable"] in {
+            spec["key"] for spec in config["static_inputs"]
+        }
     assert model["harmonics"] >= 1
     assert isinstance(model["trend"], bool)
     for key in (
