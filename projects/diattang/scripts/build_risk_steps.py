@@ -14,8 +14,8 @@ import rioxarray  # noqa: F401
 import xarray as xr
 import yaml
 from forecast_risk import _load_series
+from soberana_toolkit.forecast.filter import kalman_filter_states
 
-from diattang.forecast import kalman_filter_states
 from diattang.risk import (
     fixed_bounds,
     monthly_risk,

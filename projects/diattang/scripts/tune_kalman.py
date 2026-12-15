@@ -15,10 +15,10 @@ import numpy as np
 import rioxarray  # noqa: F401
 import yaml
 from forecast_risk import _climatology_forecast, _load_series
+from soberana_toolkit.forecast.filter import kalman_forecast
+from soberana_toolkit.forecast.tuning import fit_pooled
 
-from diattang.forecast import kalman_forecast
 from diattang.risk import fixed_bounds, monthly_risk
-from diattang.tuning import fit_pooled
 
 DEFAULT_Q = {"q_level": 0.02, "q_trend": 0.001, "q_seas": 0.01, "r": 0.25}
 
