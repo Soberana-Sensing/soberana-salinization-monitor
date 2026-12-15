@@ -13,47 +13,20 @@ import numpy as np
 import rioxarray  # noqa: F401
 import yaml
 from forecast_risk import _load_series
+from soberana_toolkit.forecast.backtest import (
+    interval_coverage,
+    metric_sums,
+    metrics_from_sums,
+    summarise_metrics,
+)
 from soberana_toolkit.forecast.filter import kalman_forecast
 
 from diattang.risk import fixed_bounds, monthly_risk, same_month_climatology
 
 
 def _metrics(prediction, actual, valid):
-    if not valid.any():
-        return {
-            "pixels": 0,
-            "mae": None,
-            "rmse": None,
-            "bias": None,
-            "absolute_error_sum": 0.0,
-            "squared_error_sum": 0.0,
-            "error_sum": 0.0,
-        }
-    error = prediction[valid] - actual[valid]
-    return {
-        "pixels": int(valid.sum()),
-        "mae": float(np.mean(np.abs(error))),
-        "rmse": float(np.sqrt(np.mean(error**2))),
-        "bias": float(error.mean()),
-        "absolute_error_sum": float(np.abs(error).sum()),
-        "squared_error_sum": float((error**2).sum()),
-        "error_sum": float(error.sum()),
-    }
-
-
-def _summary(origins, method):
-    metrics = [item[method] for item in origins if item[method]["pixels"]]
-    pixels = sum(item["pixels"] for item in metrics)
-    if not pixels:
-        return {"pixel_months": 0, "mae": None, "rmse": None, "bias": None}
-    return {
-        "pixel_months": pixels,
-        "mae": sum(item["absolute_error_sum"] for item in metrics) / pixels,
-        "rmse": float(
-            np.sqrt(sum(item["squared_error_sum"] for item in metrics) / pixels)
-        ),
-        "bias": sum(item["error_sum"] for item in metrics) / pixels,
-    }
+    sums = metric_sums(prediction, actual, valid)
+    return {**metrics_from_sums(sums), **sums}
 
 
 def run(
@@ -145,37 +118,23 @@ def run(
                 "persistence": _metrics(persistence, actual, valid),
                 "climatology": _metrics(climatology, actual, valid),
                 "indirect_index_kalman": _metrics(indirect_prediction, actual, valid),
-                "direct_interval_80_coverage": float(
-                    (np.abs(error) <= 1.281552 * standard_error).mean()
-                )
-                if valid.any()
-                else None,
-                "direct_interval_95_coverage": float(
-                    (np.abs(error) <= 1.959964 * standard_error).mean()
-                )
-                if valid.any()
-                else None,
-                "climatology_interval_80_coverage": float(
-                    (
-                        np.abs(climatology_error)
-                        <= 1.281552 * climatology_standard_error
-                    ).mean()
-                )
-                if valid.any()
-                else None,
-                "climatology_interval_95_coverage": float(
-                    (
-                        np.abs(climatology_error)
-                        <= 1.959964 * climatology_standard_error
-                    ).mean()
-                )
-                if valid.any()
-                else None,
+                "direct_interval_80_coverage": interval_coverage(
+                    error, standard_error, 1.281552
+                ),
+                "direct_interval_95_coverage": interval_coverage(
+                    error, standard_error, 1.959964
+                ),
+                "climatology_interval_80_coverage": interval_coverage(
+                    climatology_error, climatology_standard_error, 1.281552
+                ),
+                "climatology_interval_95_coverage": interval_coverage(
+                    climatology_error, climatology_standard_error, 1.959964
+                ),
             }
         )
 
     summary = {
-        method: _summary(results, method)
+        method: summarise_metrics(results, method)
         for method in (
             "direct_kalman",
             "persistence",
