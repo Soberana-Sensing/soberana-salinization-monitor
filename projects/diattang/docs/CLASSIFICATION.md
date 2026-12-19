@@ -245,7 +245,7 @@ composite from 2016-01 to 2025-12, as requested for the browser. This exposes se
 is a method adaptation, not a replication of the paper's annual summer protocol.
 
 These are deterministic hard classes, not model probabilities. They mean “matches this spectral
-rule,” not confirmed salinity, soil EC/ECe, or calibrated risk. Unknown pixels are left unclassified
+rule,” not confirmed salinity, soil EC/ECe, or a calibrated probability. Unknown pixels are left unclassified
 rather than forced into one of the three classes.
 
 Rebuild the monthly layer from the project root:
@@ -262,7 +262,7 @@ has no independent EC/ECe labels or locally interpreted salinity sample, and the
 labels would make a trained model learn the thresholds it is evaluated against. The Kazakhstan
 study's reported validation is not transferable evidence for the Lower Casamance coast.
 
-## Time-resolved risk evidence
+## Time-resolved salinity evidence
 
 The project writes `data/derived/salinity_temporal_evidence/evidence.nc` from the rule classes and
 CRSI, both monthly from 2016-01 to 2025-12:
@@ -273,10 +273,7 @@ CRSI, both monthly from 2016-01 to 2025-12:
 - `crsi_mean_24m`: CRSI mean over the matching causal window, requiring at least 18 finite values.
 
 The first full 24-month window ends in 2017-12; earlier output steps are nodata. The frequency is
-rule recurrence, not a probability. It can be selected in the toolkit browser's weighted risk
-builder with **Selected date**, which extracts the rolling window ending at the sidebar month. A
-static HAND layer may be added as susceptibility, but the weights are still analyst choices and the
-result remains an exploratory index.
+rule recurrence, not a probability.
 
 CRSI has supporting evidence, but its temporal reducer matters. Scudiero et al. (2015) used
 Landsat 7 canopy reflectance from 2007–2013 and measured ECₑ over 22 Western San Joaquin Valley
@@ -286,14 +283,7 @@ leave-one-field-out validation had `R² = 0.483`; adding crop type, rainfall and
 raised validation `R²` to 0.611. This supports a multi-year maximum as a persistent-signal summary,
 not a calibrated transfer to Senegal.
 
-The current browser formula `-max_rolling_2year_integral(CRSI)` is related but not identical: it
-takes the maximum AUC over rolling two-year windows for the 2016-01 to 2025-12 series, then
-inverts it. Keep it as a long-term baseline component. It does not show how risk evolves month by
-month, and the maximum window is not necessarily the most recent window. Use the new
-`saline_frequency_24m` and selected-date reducer for a recent, interpretable screen; do not call
-either output a measured or calibrated salinity risk.
-
-For a true risk model, obtain independent local ECₐ/ECₑ samples with sampling dates, then validate
+For a true salinity model, obtain independent local ECₐ/ECₑ samples with sampling dates, then validate
 spatially and temporally before fitting weights or calibrating probabilities. The ERA5-Land
 rasters for 2016-01 to 2025-12 are upsampled from coarse native cells to the 30 m grid and are
 visualization-only; use native-scale climate summaries or a validated coarser-grid design rather

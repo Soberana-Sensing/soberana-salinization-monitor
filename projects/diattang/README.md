@@ -15,7 +15,7 @@ models under `projects/diattang/`. Run project commands from this directory.
   date is published. They are weak land-cover labels, not salinity observations.
 
 The current configured monthly window ends in 2025-12-01. Refresh source data
-through the latest complete month before forecasting the current next month.
+through the latest complete month as new months are published.
 
 ## Environment
 
@@ -28,38 +28,6 @@ diattang-venv/bin/pip install -e ../../../soberana-toolkit
 ```
 
 The editable Toolkit install supplies shared grid and classification helpers.
-
-## Forecast
-
-The forecast target is the risk map itself, not individual indices. A monthly
-whole-scene risk score averages direction-adjusted CRSI (inverted), SI3,
-and NDMI (inverted) from Sentinel-2 composites covering 2016-01-01 to
-2025-12-01, with fixed 2nd–98th percentile scaling. No land-cover map enters the
-score. Next month's score is forecast directly per pixel; HAND stays a separate
-static layer (DeltaDTM published 2024, no single acquisition date published).
-
-Rolling-origin backtest targets cover 2024-01-01 to 2025-12-01. MAE:
-persistence 0.0715, direct Kalman on risk 0.0545, indirect index forecasting
-0.0536, same-month climatology 0.0480. Selected forecast is climatology.
-No independent EC/ECe labels exist for validating salinity prediction; scores
-measure proxy forecasting only. See `docs/FORECAST.md`.
-
-Current inputs end 2025-12-01, so configured output targets 2026-01-01. It is a
-historical one-step forecast, not a current operational forecast.
-
-```sh
-diattang-venv/bin/python -m soberana_toolkit.forecast.steps --config config/forecast/risk.yaml
-diattang-venv/bin/python -m soberana_toolkit.forecast.backtest_run --config config/forecast/risk.yaml
-diattang-venv/bin/python -m soberana_toolkit.forecast.run --config config/forecast/risk.yaml
-```
-
-Step products for browser inspection: monthly `risk_score` and causal filter
-`risk_diagnostics` (2016-01-01 to 2025-12-01), plus static
-`risk_seasonal_features` with CHIRPS-derived seasons (wet May–October, dry
-November–April, from monthly precipitation 2016-01-01 to 2025-12-01). The
-January 2026 validation composite and observed risk map
-(`data/validation/`, `risk_observed_2026_01`) allow direct forecast-vs-observed
-comparison in the browser snapshot diff.
 
 ## Browser
 

@@ -3,7 +3,7 @@
 Provenance for every dataset the cube carries. Licence terms are in `LICENSING.md`; this file
 records what was actually obtained, when, and what had to be done to it.
 
-Last updated 2026-12-15.
+Last updated 2026-12-16.
 
 ## Products on disk
 
@@ -32,13 +32,7 @@ measured.
 | `salinity_spectral_rules` | Abdikerimova et al. (2026) NDVI/BSI/NDMI thresholds applied to monthly Sentinel-2 indices | 2016-01 to 2025-12, 120 months | 30 m, EPSG:32628 | `class` (NORMA/SALINE/SAND; 0 unknown) | 1.4 MB |
 | `salinity_temporal_evidence` | 24-month trailing SALINE-rule frequency and CRSI mean | 2016-01 to 2025-12; first full window ends 2017-12 | 30 m, EPSG:32628 | `saline_frequency_24m`, `crsi_mean_24m` | 31 MB |
 | `salinity_temporal_evidence` | 24-month trailing SALINE-rule frequency and CRSI mean | 2016-01 to 2025-12; first full window ends 2017-12 | 30 m, EPSG:32628 | `saline_frequency_24m`, `crsi_mean_24m` | see product README |
-| `risk_forecast` | Direct one-month-ahead forecast of whole-scene monthly risk proxy, with Kalman, persistence, and climatology variants | source series 2016-01-01 to 2025-12-01; forecast month 2026-01-01; HAND source published 2024, no single acquisition date published | 30 m, EPSG:32628 | `risk_forecast`, `risk_forecast_kalman`, `risk_forecast_persistence`, `risk_forecast_climatology`, state diagnostics, `HAND` | see product README |
-| `risk_score` | Monthly whole-scene risk proxy from CRSI, SI3, NDMI | 2016-01-01 to 2025-12-01, monthly | 30 m, EPSG:32628 | `risk_score` | see product README |
-| `risk_diagnostics` | Causal filtered states of the monthly risk score: level, trend, seasonal amplitude/peak, innovation | 2016-01-01 to 2025-12-01, monthly | 30 m, EPSG:32628 | `risk_filtered_level`, `risk_trend_per_year`, `risk_seasonal_amplitude`, `risk_seasonal_peak_month`, `risk_innovation_zscore` | see product README |
-| `risk_seasonal_features` | Dry/wet seasonal medians and contrast of the monthly risk score; seasons from CHIRPS climatology (wet May-Oct, dry Nov-Apr) | risk series 2016-01-01 to 2025-12-01; CHIRPS monthly precipitation 2016-01-01 to 2025-12-01; HAND published 2024, no single acquisition date published | 30 m, EPSG:32628 | `dry_median`, `wet_median`, `dry_minus_wet`, valid counts, `HAND` | see product README |
-| `risk_innovation_maps` | Per-pixel innovation variance and lag-1 autocorrelation of the causal filter over the monthly risk series | 2016-01-01 to 2025-12-01 | 30 m, EPSG:32628 | `innovation_variance`, `innovation_lag1` | see product README |
 | `s2_l2a_monthly_2026_01` (validation) | January 2026 Sentinel-2 monthly median composite, same pipeline parameters as the main series; stored under `data/validation/`, not `data/derived/` | 2026-01-01 to 2026-01-31 | 30 m, EPSG:32628 | 15 indices, SCL fractions, `n_valid`, `n_images` | see `data/validation/README.md` |
-| `risk_observed_2026_01` | Observed risk map for January 2026 from the validation composite, forecast bounds and weights from 2016-01-01 to 2025-12-01 | 2026-01-01 | 30 m, EPSG:32628 | `risk_observed` | see product README |
 
 The two Géo Sénégal layers are also the weak training labels for `docs/CLASSIFICATION.md`. They are
 polygon-derived and near-duplicates, not independent ground truth, so they cannot validate the
